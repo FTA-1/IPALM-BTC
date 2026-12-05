@@ -7,6 +7,44 @@
 <main>
 <section class="card"><div class="row"><div><div class="small">BINANCE BTCUSDT · REFERENCE PRICE</div><div class="price" id="price">Loading…</div><div id="change" class="small">Waiting for data</div></div><div><div class="small">Last update</div><b id="updated">—</b><div class="small" id="feed">Public exchange feed</div></div></div></section>
 <section class="card"><div class="row"><b>Market candles</b><select id="tf"><option value="5m">M5</option><option value="15m">M15</option><option value="1h">H1</option></select></div><div style="height:10px"></div><canvas id="chart" width="700" height="300"></canvas><div class="row small" style="margin-top:8px"><span id="candleCount">Candles: —</span><span id="candleState">Waiting for candle</span></div></section>
+<section class="card">
+  <div class="row">
+    <b>IPALM Market Structure</b>
+    <span class="pill warn" id="structureStatus">Analysing</span>
+  </div>
+  <div class="grid" style="margin-top:10px">
+    <div class="metric">
+      <span class="small">H1 bias</span>
+      <b id="bias1h">—</b>
+    </div>
+    <div class="metric">
+      <span class="small">M15 structure</span>
+      <b id="bias15m">—</b>
+    </div>
+    <div class="metric">
+      <span class="small">M5 structure</span>
+      <b id="bias5m">—</b>
+    </div>
+    <div class="metric">
+      <span class="small">Timeframe alignment</span>
+      <b id="alignment">—</b>
+    </div>
+  </div>
+  <div style="height:12px"></div>
+  <b class="small">LATEST STRUCTURE EVENTS</b>
+  <div id="structureEvents" class="small muted" style="margin-top:8px">
+    Waiting for confirmed candles…
+  </div>
+  <div style="height:12px"></div>
+  <b class="small">CONFIRMED SWINGS · SELECTED TIMEFRAME</b>
+  <div id="swingList" class="small muted" style="margin-top:8px">
+    Waiting for swing confirmation…
+  </div>
+  <p class="small muted">
+    Analysis uses closed candles only. A structure break requires a candle
+    close beyond a confirmed swing level. This is analysis, not a trade signal.
+  </p>
+</section>
 <section class="card"><b>Live market metrics</b><div style="height:10px"></div><div class="grid"><div class="metric"><span class="small">24h change</span><b id="dayChange">—</b></div><div class="metric"><span class="small">24h high / low</span><b id="dayRange">—</b></div><div class="metric"><span class="small">Current candle volume</span><b id="volume">—</b></div><div class="metric"><span class="small">ATR(14) · selected TF</span><b id="atr">—</b></div></div></section>
 <section class="card"><div class="row"><b>Data integrity</b><span class="pill" id="freshness">Checking</span></div><ul class="small muted"><li>Feed is Binance BTCUSDT, not Exness BTCUSD pricing.</li><li>Signals are deliberately disabled in this milestone.</li><li>Only closed candles will be used later for BOS, CHoCH and confirmations.</li><li>Stale or disconnected data must never be treated as live.</li></ul><div class="row"><button id="reconnect">Reconnect feed</button><button id="refresh">Reload candle history</button></div></section>
 <section class="card"><b>Full IPALM strategy modules</b><div class="grid" style="margin-top:10px"><div class="metric"><span class="small">Market structure</span><b class="warn">Next milestone</b></div><div class="metric"><span class="small">Liquidity mapping</span><b class="warn">Next milestone</b></div><div class="metric"><span class="small">FVG / Order Blocks</span><b class="warn">Next milestone</b></div><div class="metric"><span class="small">Risk engine</span><b class="warn">Next milestone</b></div></div></section>
@@ -25,7 +63,160 @@ function message(raw){let m;try{m=JSON.parse(raw)}catch{return}let d=m.data||m;S
 function connect(){clearTimeout(S.retry);if(S.ws)try{S.ws.close()}catch{}status('Connecting');let w=new WebSocket(WS);S.ws=w;w.onopen=()=>status('Connected','ok');w.onmessage=e=>message(e.data);w.onerror=()=>status('Feed error','bad');w.onclose=()=>{status('Disconnected · retrying','bad');S.retry=setTimeout(connect,4000)}}
 function draw(){let a=S.candles[tf()]||[],c=$('chart'),x=c.getContext('2d'),w=c.width,h=c.height;x.clearRect(0,0,w,h);x.fillStyle='#0d1726';x.fillRect(0,0,w,h);if(!a.length){x.fillStyle='#9aabc1';x.fillText('Loading candles…',20,30);return}let d=a.slice(-65),lo=Math.min(...d.map(z=>z.low)),hi=Math.max(...d.map(z=>z.high)),rg=hi-lo||1,y=p=>h-22-(p-lo)/rg*(h-44),step=(w-30)/d.length,cw=Math.max(3,step*.58);x.strokeStyle='#26364d';for(let j=0;j<5;j++){let yy=18+j*(h-36)/4;x.beginPath();x.moveTo(0,yy);x.lineTo(w,yy);x.stroke()}d.forEach((z,i)=>{let xx=15+i*step+step/2,up=z.close>=z.open,col=up?'#35c98b':'#ff6878';x.strokeStyle=col;x.fillStyle=col;x.beginPath();x.moveTo(xx,y(z.high));x.lineTo(xx,y(z.low));x.stroke();let top=y(Math.max(z.open,z.close)),bot=y(Math.min(z.open,z.close));x.fillRect(xx-cw/2,top,cw,Math.max(1,bot-top))});x.fillStyle='#9aabc1';x.font='12px system-ui';x.fillText('$'+fmt(hi),8,13);x.fillText('$'+fmt(lo),8,h-5);$('candleCount').textContent='Candles: '+a.length}
 function atr(a,n=14){if(a.length<n+1)return null;let tr=[];for(let i=1;i<a.length;i++){let c=a[i],p=a[i-1];tr.push(Math.max(c.high-c.low,Math.abs(c.high-p.close),Math.abs(c.low-p.close)))}return tr.slice(-n).reduce((s,v)=>s+v,0)/n}
-function metrics(){let a=S.candles[tf()]||[],last=a.at(-1),v=atr(a);$('atr').textContent=v===null?'Need more candles':'$'+fmt(v);if(last)$('volume').textContent=last.volume.toFixed(3)+' BTC'}
+function metrics(){
+  let a=S.candles[tf()]||[],last=a.at(-1),v=atr(a);
+  $('atr').textContent=v===null?'Need more candles':'$'+fmt(v);
+  if(last)$('volume').textContent=last.volume.toFixed(3)+' BTC';
+  renderStructure();
+}
+
+function analyseStructure(interval){
+  const all=S.candles[interval]||[];
+  const a=all.filter(c=>c.closed);
+  const left=3,right=3;
+
+  if(a.length<30)return {ready:false,bias:'Insufficient data',highs:[],lows:[],event:'Waiting for candles'};
+
+  const highs=[],lows=[];
+
+  for(let i=left;i<a.length-right;i++){
+    let isHigh=true,isLow=true;
+    const p=a[i];
+
+    for(let j=i-left;j<=i+right;j++){
+      if(j===i)continue;
+      if(a[j].high>=p.high)isHigh=false;
+      if(a[j].low<=p.low)isLow=false;
+    }
+
+    if(isHigh){
+      const prev=highs.at(-1);
+      highs.push({
+        price:p.high,
+        time:p.time,
+        type:!prev?'SH':p.high>prev.price?'HH':p.high<prev.price?'LH':'EQ'
+      });
+    }
+
+    if(isLow){
+      const prev=lows.at(-1);
+      lows.push({
+        price:p.low,
+        time:p.time,
+        type:!prev?'SL':p.low>prev.price?'HL':p.low<prev.price?'LL':'EQ'
+      });
+    }
+  }
+
+  const h=highs.slice(-2);
+  const l=lows.slice(-2);
+  let bias='RANGE / UNCLEAR';
+
+  if(h.length===2&&l.length===2){
+    if(h[1].type==='HH'&&l[1].type==='HL')bias='BULLISH';
+    else if(h[1].type==='LH'&&l[1].type==='LL')bias='BEARISH';
+  }
+
+  const last=a.at(-1);
+  const prev=a.at(-2);
+  let event='No confirmed break';
+
+  const lastHigh=highs.at(-1);
+  const lastLow=lows.at(-1);
+
+  if(lastHigh&&prev.close<=lastHigh.price&&last.close>lastHigh.price){
+    event=bias==='BEARISH'
+      ?'BULLISH CHoCH'
+      :bias==='BULLISH'
+      ?'BULLISH BOS'
+      :'BULLISH BREAK · UNCLASSIFIED';
+  }else if(lastLow&&prev.close>=lastLow.price&&last.close<lastLow.price){
+    event=bias==='BULLISH'
+      ?'BEARISH CHoCH'
+      :bias==='BEARISH'
+      ?'BEARISH BOS'
+      :'BEARISH BREAK · UNCLASSIFIED';
+  }
+
+  return {
+    ready:true,
+    bias,
+    highs,
+    lows,
+    event,
+    lastClose:last.close
+  };
+}
+
+function renderStructure(){
+  const results={
+    '1h':analyseStructure('1h'),
+    '15m':analyseStructure('15m'),
+    '5m':analyseStructure('5m')
+  };
+
+  const ids={'1h':'bias1h','15m':'bias15m','5m':'bias5m'};
+
+  for(const interval of Object.keys(ids)){
+    const r=results[interval];
+    const el=$(ids[interval]);
+    el.textContent=r.ready?r.bias:'Waiting for data';
+    el.className=r.bias==='BULLISH'?'ok':
+      r.bias==='BEARISH'?'bad':'warn';
+  }
+
+  const a=results['1h'].bias;
+  const b=results['15m'].bias;
+  const c=results['5m'].bias;
+
+  let alignment='MIXED / UNCLEAR';
+
+  if(a==='BULLISH'&&b==='BULLISH'&&c==='BULLISH')
+    alignment='ALL BULLISH';
+  else if(a==='BEARISH'&&b==='BEARISH'&&c==='BEARISH')
+    alignment='ALL BEARISH';
+  else if(a==='Insufficient data'||b==='Insufficient data'||c==='Insufficient data')
+    alignment='WAITING FOR DATA';
+
+  $('alignment').textContent=alignment;
+  $('alignment').className=
+    alignment==='ALL BULLISH'?'ok':
+    alignment==='ALL BEARISH'?'bad':'warn';
+
+  const events=[];
+
+  for(const interval of ['1h','15m','5m']){
+    const r=results[interval];
+    if(r.ready&&r.event!=='No confirmed break'){
+      events.push(interval.toUpperCase()+': '+r.event);
+    }
+  }
+
+  $('structureEvents').textContent=events.length
+    ?events.join(' · ')
+    :'No new close-based structure break detected';
+
+  const selected=analyseStructure(tf());
+
+  if(!selected.ready){
+    $('swingList').textContent='Waiting for at least 30 closed candles';
+  }else{
+    const recentHighs=selected.highs.slice(-3).map(x=>
+      x.type+' $'+fmt(x.price)
+    );
+    const recentLows=selected.lows.slice(-3).map(x=>
+      x.type+' $'+fmt(x.price)
+    );
+
+    $('swingList').textContent=
+      'Highs: '+(recentHighs.join(' | ')||'None')+
+      ' — Lows: '+(recentLows.join(' | ')||'None');
+  }
+
+  const ready=Object.values(results).every(r=>r.ready);
+  $('structureStatus').textContent=ready?'Analysis updated':'Collecting data';
+  $('structureStatus').className=ready?'pill ok':'pill warn';
+  }
 $('tf').addEventListener('change',async()=>{if(!S.candles[tf()].length)await history();draw();metrics()});$('reconnect').onclick=connect;$('refresh').onclick=()=>history(tf());
 (async()=>{await Promise.all(['5m','15m','1h'].map(history));connect();setInterval(freshness,1000)})();
 </script></body></html>
