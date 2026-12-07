@@ -121,6 +121,30 @@ hr{border:0;border-top:1px solid var(--line);margin:10px 0}
  <p class="note small" style="margin-top:10px">This is a research/education filter, not a buy/sell instruction. It does not calculate a broker-valid entry, stop, lot size or guaranteed outcome. Manual review is required. No automated execution is enabled.</p>
 </section>
 
+ <section class="card" id="signalJournal">
+ <div class="row">
+  <b>7 · IPALM Signal Journal</b>
+  <span class="pill warn" id="journalStatus">INITIALISING</span>
+ </div>
+ <div class="grid" style="margin-top:9px">
+  <div class="metric"><span class="small">Total signals</span><b id="journalTotal">0</b></div>
+  <div class="metric"><span class="small">Completed</span><b id="journalCompleted">0</b></div>
+  <div class="metric"><span class="small">Wins</span><b id="journalWins">0</b></div>
+  <div class="metric"><span class="small">Losses</span><b id="journalLosses">0</b></div>
+ </div>
+ <hr>
+ <div class="section-title">RECENT SIGNALS</div>
+ <div id="journalList" class="small muted" style="margin-top:8px">
+  No signals recorded yet.
+ </div>
+ <div class="row" style="margin-top:10px">
+  <button id="exportJournal" type="button">Export journal</button>
+ </div>
+ <p class="small muted" style="margin-top:9px">
+  Signals and outcomes will be stored locally on this device. Historical performance will remain unavailable until genuine signal records and outcomes have been collected. Export backups regularly.
+ </p>
+ </section>
+ 
 <section class="card">
  <b>Live Market Metrics</b>
  <div class="grid" style="margin-top:9px">
