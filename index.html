@@ -121,9 +121,23 @@ hr{border:0;border-top:1px solid var(--line);margin:10px 0}
  <p class="note small" style="margin-top:10px">This is a research/education filter, not a buy/sell instruction. It does not calculate a broker-valid entry, stop, lot size or guaranteed outcome. Manual review is required. No automated execution is enabled.</p>
 </section>
 
+ <section class="card" id="liveSignal">
+ <div class="row"><b>7 · Live Signal Engine</b><span class="pill warn" id="liveSignalStatus">INITIALISING</span></div>
+ <div class="grid" style="margin-top:9px">
+  <div class="metric"><span class="small">Signal</span><b id="liveSignalDirection">WAIT</b></div>
+  <div class="metric"><span class="small">Planned reward:risk</span><b id="liveSignalRR">—</b></div>
+  <div class="metric"><span class="small">Entry · M5 close</span><b id="liveSignalEntry">—</b></div>
+  <div class="metric"><span class="small">Stop-loss</span><b id="liveSignalSL">—</b></div>
+  <div class="metric"><span class="small">Take-profit</span><b id="liveSignalTP">—</b></div>
+  <div class="metric"><span class="small">Signal candle</span><b id="liveSignalTime">—</b></div>
+ </div>
+ <div id="liveSignalNote" class="small muted" style="margin-top:9px">Waiting for a newly closed M5 candle. Historical candles will not generate signals on page load.</div>
+ <p class="note small" style="margin-top:10px">BUY/SELL are rule-based research signals, not trade instructions. Levels use Binance BTCUSDT and confirmed swing proxies; Exness BTCUSD prices and execution may differ. Manual trading only.</p>
+ </section>
+
  <section class="card" id="signalJournal">
  <div class="row">
-  <b>7 · IPALM Signal Journal</b>
+  <b>8 · IPALM Signal Journal</b>
   <span class="pill warn" id="journalStatus">INITIALISING</span>
  </div>
  <div class="grid" style="margin-top:9px">
@@ -330,6 +344,11 @@ async function reloadAllHistory(){
   tasks.forEach((result,index)=>{
     if(result.status==='rejected')S.historyErrors.push(result.reason?.message||'History error');
   });
+  const latestClosed=closedCandles('5m').at(-1);
+  signalBaselineTime=latestClosed?.time||0;
+  lastEvaluatedM5Time=signalBaselineTime;
+  pendingSignalTime=0;
+  pendingSignalSince=0;
   drawChart();
   renderAll();
 }
@@ -779,6 +798,7 @@ function renderSetup(structures,liquidity,fvgs,orderBlocks,integrity){
     setPill('setupStatus',integrity?.ready?'NO COMPLETE SETUP':'DATA BLOCKED','warn');
     $('setupConclusion').textContent=`${count} of ${checks.length} filters passed. No complete IPALM setup condition. Do not treat partial alignment as a trade signal.`;
   }
+  return {allPass,direction,checks,count};
 }
 
 /* ---------- RENDER ALL MODULES ---------- */
@@ -788,6 +808,11 @@ function renderSetup(structures,liquidity,fvgs,orderBlocks,integrity){
 const JOURNAL_DB_NAME = 'IPALM_BTC_JOURNAL';
 const JOURNAL_DB_VERSION = 1;
 let journalDB = null;
+let signalBaselineTime = 0;
+let lastEvaluatedM5Time = 0;
+let pendingSignalTime = 0;
+let pendingSignalSince = 0;
+let signalEvaluationInFlight = false;
 
 function initSignalJournal(){
   return new Promise((resolve,reject)=>{
@@ -987,6 +1012,257 @@ async function exportSignalJournal(){
 }
 
 $('exportJournal').addEventListener('click',exportSignalJournal);
+
+/* ---------- 7 · DETERMINISTIC LIVE SIGNAL ENGINE ---------- */
+
+function renderLiveSignal(status,direction='WAIT',levels=null,note=''){
+  const pill=$('liveSignalStatus');
+  if(!pill)return;
+  pill.textContent=status;
+  pill.className='pill '+(status==='BUY'?'ok':status==='SELL'?'bad':status==='DATA BLOCKED'?'bad':'warn');
+  $('liveSignalDirection').textContent=direction;
+  $('liveSignalDirection').className=direction==='BUY'?'ok':direction==='SELL'?'bad':'warn';
+  $('liveSignalRR').textContent=levels?levels.rr.toFixed(2)+' : 1':'—';
+  $('liveSignalEntry').textContent=levels?'
+  const candles=closedCandles(tf()),last=candles.at(-1),volatility=atr(candles);
+  $('atr').textContent=volatility===null?'Need more candles':'$'+fmt(volatility);
+  $('volume').textContent=last?last.volume.toFixed(3)+' BTC':'—';
+  $('lastClosed').textContent=last?timeText(last.time):'—';
+  const structure=analyseStructure(tf());
+  $('pdZone').textContent=premiumDiscount(structure,candles);
+}
+function renderAll(){
+  const integrity=renderIntegrity();
+  const structures=renderStructure();
+  const liquidity=renderLiquidity();
+  const fvgs=renderFVG();
+  const obs=renderOrderBlocks(structures);
+  const setupFvgs=analyseFVG('5m');
+  const setupObs=analyseOrderBlocks('5m',structures['5m']);
+  const setup=renderSetup(structures,liquidity,setupFvgs,setupObs,integrity);
+  processLiveSignal(setup,structures,integrity).catch(error=>{
+    console.error('Live signal engine error:',error);
+    renderLiveSignal('ENGINE ERROR','WAIT',null,error?.message||'Unexpected signal engine error');
+  });
+  renderMetrics();
+}
+$('tf').addEventListener('change',()=>{
+  drawChart();
+  renderAll();
+});
+$('reconnect').addEventListener('click',()=>{
+  connect();
+});
+$('refresh').addEventListener('click',async()=>{
+  $('candleState').textContent='Reloading history…';
+  await reloadAllHistory();
+  $('candleState').textContent='History reload completed · check integrity panel';
+});
+window.addEventListener('online',()=>connect());
+window.addEventListener('offline',()=>setPill('connection','DEVICE OFFLINE','bad'));
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden){
+    renderAll();
+    if(!S.ws||S.ws.readyState!==WebSocket.OPEN)connect();
+  }
+});
+
+(async function start(){
+  await initSignalJournal();
+  await reloadAllHistory();
+  connect();
+  renderAll();
+  setInterval(()=>{
+    renderAll();
+  },2000);
+})();
+</script>
+</body>
+</html>
++fmt(levels.entry):'—';
+  $('liveSignalSL').textContent=levels?'
+  const candles=closedCandles(tf()),last=candles.at(-1),volatility=atr(candles);
+  $('atr').textContent=volatility===null?'Need more candles':'$'+fmt(volatility);
+  $('volume').textContent=last?last.volume.toFixed(3)+' BTC':'—';
+  $('lastClosed').textContent=last?timeText(last.time):'—';
+  const structure=analyseStructure(tf());
+  $('pdZone').textContent=premiumDiscount(structure,candles);
+}
+function renderAll(){
+  const integrity=renderIntegrity();
+  const structures=renderStructure();
+  const liquidity=renderLiquidity();
+  const fvgs=renderFVG();
+  const obs=renderOrderBlocks(structures);
+  renderSetup(structures,liquidity,fvgs,obs,integrity);
+  renderMetrics();
+}
+
+$('tf').addEventListener('change',()=>{
+  drawChart();
+  renderAll();
+});
+$('reconnect').addEventListener('click',()=>{
+  connect();
+});
+$('refresh').addEventListener('click',async()=>{
+  $('candleState').textContent='Reloading history…';
+  await reloadAllHistory();
+  $('candleState').textContent='History reload completed · check integrity panel';
+});
+window.addEventListener('online',()=>connect());
+window.addEventListener('offline',()=>setPill('connection','DEVICE OFFLINE','bad'));
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden){
+    renderAll();
+    if(!S.ws||S.ws.readyState!==WebSocket.OPEN)connect();
+  }
+});
+
+(async function start(){
+  await initSignalJournal();
+  await reloadAllHistory();
+  connect();
+  renderAll();
+  setInterval(()=>{
+    renderAll();
+  },2000);
+})();
+</script>
+</body>
+</html>
++fmt(levels.stopLoss):'—';
+  $('liveSignalTP').textContent=levels?'
+  const candles=closedCandles(tf()),last=candles.at(-1),volatility=atr(candles);
+  $('atr').textContent=volatility===null?'Need more candles':'$'+fmt(volatility);
+  $('volume').textContent=last?last.volume.toFixed(3)+' BTC':'—';
+  $('lastClosed').textContent=last?timeText(last.time):'—';
+  const structure=analyseStructure(tf());
+  $('pdZone').textContent=premiumDiscount(structure,candles);
+}
+function renderAll(){
+  const integrity=renderIntegrity();
+  const structures=renderStructure();
+  const liquidity=renderLiquidity();
+  const fvgs=renderFVG();
+  const obs=renderOrderBlocks(structures);
+  renderSetup(structures,liquidity,fvgs,obs,integrity);
+  renderMetrics();
+}
+
+$('tf').addEventListener('change',()=>{
+  drawChart();
+  renderAll();
+});
+$('reconnect').addEventListener('click',()=>{
+  connect();
+});
+$('refresh').addEventListener('click',async()=>{
+  $('candleState').textContent='Reloading history…';
+  await reloadAllHistory();
+  $('candleState').textContent='History reload completed · check integrity panel';
+});
+window.addEventListener('online',()=>connect());
+window.addEventListener('offline',()=>setPill('connection','DEVICE OFFLINE','bad'));
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden){
+    renderAll();
+    if(!S.ws||S.ws.readyState!==WebSocket.OPEN)connect();
+  }
+});
+
+(async function start(){
+  await initSignalJournal();
+  await reloadAllHistory();
+  connect();
+  renderAll();
+  setInterval(()=>{
+    renderAll();
+  },2000);
+})();
+</script>
+</body>
+</html>
++fmt(levels.takeProfit):'—';
+  $('liveSignalTime').textContent=levels?timeText(levels.candleTime):'—';
+  $('liveSignalNote').textContent=note;
+}
+
+function calculateSignalLevels(direction,structure5,candles){
+  const lastIndex=candles.length-1;
+  const signalCandle=candles[lastIndex];
+  if(!signalCandle||!structure5?.ready)return null;
+  const highs=structure5.highs.filter(p=>p.index<lastIndex&&p.confirmedAt<=lastIndex);
+  const lows=structure5.lows.filter(p=>p.index<lastIndex&&p.confirmedAt<=lastIndex);
+  const entry=signalCandle.close;
+  let stopPivot,targetPivot,stopLoss,takeProfit,risk,reward;
+  if(direction==='BULLISH'){
+    stopPivot=lows.filter(p=>p.price<entry).sort((a,b)=>b.index-a.index)[0];
+    targetPivot=highs.filter(p=>p.price>entry).sort((a,b)=>a.price-b.price)[0];
+    if(!stopPivot||!targetPivot)return null;
+    stopLoss=stopPivot.price;takeProfit=targetPivot.price;
+    risk=entry-stopLoss;reward=takeProfit-entry;
+  }else{
+    stopPivot=highs.filter(p=>p.price>entry).sort((a,b)=>b.index-a.index)[0];
+    targetPivot=lows.filter(p=>p.price<entry).sort((a,b)=>b.price-a.price)[0];
+    if(!stopPivot||!targetPivot)return null;
+    stopLoss=stopPivot.price;takeProfit=targetPivot.price;
+    risk=stopLoss-entry;reward=entry-takeProfit;
+  }
+  if(!(risk>0&&reward>0))return null;
+  const rr=reward/risk;
+  if(!Number.isFinite(rr)||rr<2)return null;
+  return {entry,stopLoss,takeProfit,rr,candleTime:signalCandle.time,
+    candleCloseTime:signalCandle.closeTime,stopPivotTime:stopPivot.time,targetPivotTime:targetPivot.time};
+}
+
+async function processLiveSignal(setup,structures,integrity){
+  if(signalEvaluationInFlight)return;
+  const candles=closedCandles('5m'),latest=candles.at(-1);
+  if(!latest||!signalBaselineTime||latest.time<=signalBaselineTime||latest.time<=lastEvaluatedM5Time)return;
+  if(!integrity?.ready){
+    renderLiveSignal('DATA BLOCKED','WAIT',null,'Required live data is not fresh. No signal will be generated.');
+    return;
+  }
+  if(pendingSignalTime!==latest.time){pendingSignalTime=latest.time;pendingSignalSince=Date.now();}
+  if(!setup?.allPass){
+    if(Date.now()-pendingSignalSince<60000){
+      renderLiveSignal('WAIT','WAIT',null,'M5 candle closed. Allowing up to 60 seconds for M15/H1 stream updates and setup conditions to settle.');
+      return;
+    }
+    lastEvaluatedM5Time=latest.time;
+    renderLiveSignal('WAIT','WAIT',null,'No complete eight-filter setup confirmed within the 60-second settling window.');
+    return;
+  }
+  const direction=setup.direction;
+  const levels=calculateSignalLevels(direction,structures['5m'],candles);
+  if(!levels){
+    lastEvaluatedM5Time=latest.time;
+    renderLiveSignal('WAIT','WAIT',null,'Setup aligned, but confirmed M5 swing stop/target levels or minimum 2:1 planned reward:risk were unavailable.');
+    return;
+  }
+  const side=direction==='BULLISH'?'BUY':'SELL';
+  const record={
+    id:'IPALM-BTC-v1-'+side+'-'+latest.time,
+    strategyVersion:'IPALM-BTC-v1',symbol:'BINANCE:BTCUSDT',timeframe:'5m',
+    direction:side,entry:levels.entry,stopLoss:levels.stopLoss,takeProfit:levels.takeProfit,
+    plannedRR:levels.rr,candleTime:levels.candleTime,candleCloseTime:levels.candleCloseTime,
+    stopPivotTime:levels.stopPivotTime,targetPivotTime:levels.targetPivotTime,
+    targetType:'NEAREST_CONFIRMED_OPPOSING_SWING_PROXY',outcome:'PENDING'
+  };
+  signalEvaluationInFlight=true;
+  renderLiveSignal(side,side,levels,'Qualifying M5 close. Saving unique signal to this device’s journal.');
+  try{
+    const result=await saveSignal(record);
+    lastEvaluatedM5Time=latest.time;
+    renderLiveSignal(side,side,levels,result.duplicate
+      ?'This signal ID already exists; no duplicate record was added.'
+      :'Signal saved locally. Confirm price and risk on your broker chart before any manual decision.');
+  }catch(error){
+    renderLiveSignal('SAVE ERROR','WAIT',null,'Signal save failed: '+(error?.message||'unknown storage error')+'. It will retry.');
+  }finally{signalEvaluationInFlight=false;}
+}
+
 function renderMetrics(){
   const candles=closedCandles(tf()),last=candles.at(-1),volatility=atr(candles);
   $('atr').textContent=volatility===null?'Need more candles':'$'+fmt(volatility);
