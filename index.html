@@ -136,10 +136,19 @@ function analyseStructure(interval){
   const a=all.filter(c=>c.closed);
   const left=3,right=3;
 
-  if(a.length<30)return {ready:false,bias:'Insufficient data',highs:[],lows:[],event:'Waiting for candles'};
+  if(a.length<30){
+    return {
+      ready:false,
+      bias:'Insufficient data',
+      highs:[],
+      lows:[],
+      event:'Waiting for candles'
+    };
+  }
 
   const highs=[],lows=[];
 
+  // Find confirmed swing highs and lows.
   for(let i=left;i<a.length-right;i++){
     let isHigh=true,isLow=true;
     const p=a[i];
@@ -155,7 +164,10 @@ function analyseStructure(interval){
       highs.push({
         price:p.high,
         time:p.time,
-        type:!prev?'SH':p.high>prev.price?'HH':p.high<prev.price?'LH':'EQ'
+        index:i,
+        type:!prev?'SH':
+          p.high>prev.price?'HH':
+          p.high<prev.price?'LH':'EQ'
       });
     }
 
@@ -164,39 +176,96 @@ function analyseStructure(interval){
       lows.push({
         price:p.low,
         time:p.time,
-        type:!prev?'SL':p.low>prev.price?'HL':p.low<prev.price?'LL':'EQ'
+        index:i,
+        type:!prev?'SL':
+          p.low>prev.price?'HL':
+          p.low<prev.price?'LL':'EQ'
       });
     }
   }
 
-  const h=highs.slice(-2);
-  const l=lows.slice(-2);
-  let bias='RANGE / UNCLEAR';
+  function getBias(h,l){
+    const recentH=h.slice(-2);
+    const recentL=l.slice(-2);
 
-  if(h.length===2&&l.length===2){
-    if(h[1].type==='HH'&&l[1].type==='HL')bias='BULLISH';
-    else if(h[1].type==='LH'&&l[1].type==='LL')bias='BEARISH';
+    if(recentH.length<2||recentL.length<2)
+      return 'RANGE / UNCLEAR';
+
+    if(recentH[1].type==='HH'&&recentL[1].type==='HL')
+      return 'BULLISH';
+
+    if(recentH[1].type==='LH'&&recentL[1].type==='LL')
+      return 'BEARISH';
+
+    return 'RANGE / UNCLEAR';
   }
 
-  const last=a.at(-1);
-  const prev=a.at(-2);
+  const bias=getBias(highs,lows);
+  const brokenHighs=new Set();
+  const brokenLows=new Set();
+
   let event='No confirmed break';
+  let eventIndex=-1;
 
-  const lastHigh=highs.at(-1);
-  const lastLow=lows.at(-1);
+  // Check candle closes against swings that were already confirmed.
+  for(let i=1;i<a.length;i++){
+    const eligibleHighs=highs.filter(
+      p=>p.index+right<i
+    );
 
-  if(lastHigh&&prev.close<=lastHigh.price&&last.close>lastHigh.price){
-    event=bias==='BEARISH'
-      ?'BULLISH CHoCH'
-      :bias==='BULLISH'
-      ?'BULLISH BOS'
-      :'BULLISH BREAK · UNCLASSIFIED';
-  }else if(lastLow&&prev.close>=lastLow.price&&last.close<lastLow.price){
-    event=bias==='BULLISH'
-      ?'BEARISH CHoCH'
-      :bias==='BEARISH'
-      ?'BEARISH BOS'
-      :'BEARISH BREAK · UNCLASSIFIED';
+    const eligibleLows=lows.filter(
+      p=>p.index+right<i
+    );
+
+    const previous=a[i-1];
+    const current=a[i];
+
+    const biasBefore=getBias(
+      eligibleHighs,
+      eligibleLows
+    );
+
+    const activeHigh=[...eligibleHighs].reverse().find(
+      p=>!brokenHighs.has(p.index)
+    );
+
+    const activeLow=[...eligibleLows].reverse().find(
+      p=>!brokenLows.has(p.index)
+    );
+
+    // Bullish close-based break.
+    if(
+      activeHigh&&
+      previous.close<=activeHigh.price&&
+      current.close>activeHigh.price
+    ){
+      brokenHighs.add(activeHigh.index);
+
+      event=biasBefore==='BEARISH'
+        ?'BULLISH CHoCH'
+        :biasBefore==='BULLISH'
+        ?'BULLISH BOS'
+        :'BULLISH BREAK · UNCLASSIFIED';
+
+      eventIndex=i;
+    }
+
+    // Bearish close-based break.
+    if(
+      activeLow&&
+      previous.close>=activeLow.price&&
+      current.close<activeLow.price
+    ){
+      brokenLows.add(activeLow.index);
+
+      event=biasBefore==='BULLISH'
+        ?'BEARISH CHoCH'
+        :biasBefore==='BEARISH'
+        ?'BEARISH BOS'
+        :'BEARISH BREAK · UNCLASSIFIED';
+
+      eventIndex=i;
+    }
   }
 
   return {
@@ -205,7 +274,8 @@ function analyseStructure(interval){
     highs,
     lows,
     event,
-    lastClose:last.close
+    eventTime:eventIndex>=0?a[eventIndex].time:null,
+    lastClose:a.at(-1).close
   };
 }
 
