@@ -128,6 +128,7 @@ function metrics(){
   $('atr').textContent=v===null?'Need more candles':'$'+fmt(v);
   if(last)$('volume').textContent=last.volume.toFixed(3)+' BTC';
   renderStructure();
+  renderLiquidity();
 }
 
 function analyseStructure(interval){
