@@ -398,5 +398,14 @@ function renderLiquidity(){
   $('liquidityStatus').className=ready?'pill ok':'pill warn';
        }
 $('tf').addEventListener('change',async()=>{if(!S.candles[tf()].length)await history();draw();metrics()});$('reconnect').onclick=connect;$('refresh').onclick=()=>history(tf());
-(async()=>{await Promise.all(['5m','15m','1h'].map(history));connect();setInterval(freshness,1000)})();
+(async()=>{
+  await Promise.all([
+    history('5m'),
+    history('15m'),
+    history('1h'),
+    dailyHistory()
+  ]);
+  connect();
+  setInterval(freshness,1000);
+})();
 </script></body></html>
