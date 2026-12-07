@@ -278,6 +278,125 @@ function renderStructure(){
   $('structureStatus').textContent=ready?'Analysis updated':'Collecting data';
   $('structureStatus').className=ready?'pill ok':'pill warn';
   }
+  function liquidityStatus(level,side,candles){
+  const a=candles.filter(c=>c.closed);
+  if(!a.length)return 'Waiting for candles';
+
+  const last=a.at(-1);
+
+  if(side==='high'&&last.close>level)return 'BROKEN ABOVE';
+  if(side==='low'&&last.close<level)return 'BROKEN BELOW';
+
+  const recent=a.slice(-8).reverse();
+
+  for(const c of recent){
+    if(side==='high'&&c.high>level&&c.close<level)
+      return 'SWEPT · CLOSED BACK BELOW';
+
+    if(side==='low'&&c.low<level&&c.close>level)
+      return 'SWEPT · CLOSED BACK ABOVE';
+  }
+
+  return 'UNTOUCHED';
+}
+
+function findEqualLevels(points,side,tolerance){
+  const found=[];
+  const recent=points.slice(-15);
+
+  for(let i=0;i<recent.length;i++){
+    for(let j=i+1;j<recent.length;j++){
+      const a=recent[i].price;
+      const b=recent[j].price;
+
+      if(Math.abs(a-b)<=tolerance){
+        const level=(a+b)/2;
+
+        if(!found.some(x=>Math.abs(x.price-level)<=tolerance)){
+          found.push({price:level,side});
+        }
+      }
+    }
+  }
+
+  return found.slice(-3);
+}
+
+function renderLiquidity(){
+  const interval=tf();
+  $('liquidityTF').textContent=interval.toUpperCase();
+
+  const candles=(S.candles[interval]||[]).filter(c=>c.closed);
+  const structure=analyseStructure(interval);
+  const daily=S.daily.filter(c=>c.closed);
+
+  const events=[];
+
+  if(daily.length){
+    const previous=daily.at(-1);
+
+    $('pdh').textContent='$'+fmt(previous.high);
+    $('pdl').textContent='$'+fmt(previous.low);
+
+    const pdhState=liquidityStatus(previous.high,'high',candles);
+    const pdlState=liquidityStatus(previous.low,'low',candles);
+
+    $('pdhStatus').textContent=pdhState;
+    $('pdlStatus').textContent=pdlState;
+
+    if(pdhState.includes('SWEPT'))events.push('PDH '+pdhState);
+    if(pdlState.includes('SWEPT'))events.push('PDL '+pdlState);
+  }else{
+    $('pdh').textContent='—';
+    $('pdl').textContent='—';
+    $('pdhStatus').textContent='Daily data unavailable';
+    $('pdlStatus').textContent='Daily data unavailable';
+  }
+
+  if(!structure.ready||candles.length<30){
+    $('equalHighs').textContent='Collecting confirmed swing highs…';
+    $('equalLows').textContent='Collecting confirmed swing lows…';
+    $('liquidityEvents').textContent='Waiting for sufficient closed candles';
+    $('liquidityStatus').textContent='Collecting data';
+    $('liquidityStatus').className='pill warn';
+    return;
+  }
+
+  const volatility=atr(candles,14)||0;
+  const price=candles.at(-1).close;
+
+  const tolerance=Math.max(
+    volatility*0.15,
+    price*0.0003
+  );
+
+  const eqh=findEqualLevels(structure.highs,'high',tolerance);
+  const eql=findEqualLevels(structure.lows,'low',tolerance);
+
+  function displayLevels(levels,side){
+    if(!levels.length)return 'No confirmed equal levels detected';
+
+    return levels.map(x=>{
+      const state=liquidityStatus(x.price,side,candles);
+      if(state.includes('SWEPT')){
+        events.push((side==='high'?'EQH':'EQL')+' '+state);
+      }
+      return '$'+fmt(x.price)+' — '+state;
+    }).join(' | ');
+  }
+
+  $('equalHighs').textContent=displayLevels(eqh,'high');
+  $('equalLows').textContent=displayLevels(eql,'low');
+
+  $('liquidityEvents').textContent=events.length
+    ?events.join(' · ')
+    :'No recent sweep detected in the last 8 closed candles';
+
+  const ready=daily.length>0&&candles.length>=30;
+
+  $('liquidityStatus').textContent=ready?'Map updated':'Collecting data';
+  $('liquidityStatus').className=ready?'pill ok':'pill warn';
+       }
 $('tf').addEventListener('change',async()=>{if(!S.candles[tf()].length)await history();draw();metrics()});$('reconnect').onclick=connect;$('refresh').onclick=()=>history(tf());
 (async()=>{await Promise.all(['5m','15m','1h'].map(history));connect();setInterval(freshness,1000)})();
 </script></body></html>
