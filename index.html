@@ -91,6 +91,34 @@ function status(t,c='warn'){$('connection').innerHTML='<i class="dot"></i>'+t;$(
 function freshness(){let age=S.last?Date.now()-S.last:Infinity;if(age<10000){$('freshness').textContent='LIVE · '+Math.round(age/1000)+'s';$('freshness').className='pill ok'}else if(age<30000){$('freshness').textContent='DELAYED · '+Math.round(age/1000)+'s';$('freshness').className='pill warn'}else{$('freshness').textContent='STALE / NO DATA';$('freshness').className='pill bad'}}
 function renderPrice(){if(S.price===null)return;$('price').textContent='$'+fmt(S.price);$('change').textContent=(S.pct>=0?'+':'')+S.pct.toFixed(2)+'% over 24h';$('change').className='small '+(S.pct>=0?'ok':'bad');$('dayChange').textContent=(S.pct>=0?'+':'')+S.pct.toFixed(2)+'%';$('dayRange').textContent='$'+fmt(S.high)+' / $'+fmt(S.low);$('updated').textContent=new Date(S.last).toLocaleTimeString();}
 async function history(interval=tf()){try{let r=await fetch(`${API}/klines?symbol=BTCUSDT&interval=${interval}&limit=300`,{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);let rows=await r.json();S.candles[interval]=rows.map(k=>({time:k[0],open:+k[1],high:+k[2],low:+k[3],close:+k[4],volume:+k[5],closed:k[6]<Date.now()}));draw();metrics()}catch(e){$('candleState').textContent='History error: '+e.message}}
+
+  async function dailyHistory(){
+  try{
+    const r=await fetch(
+      `${API}/klines?symbol=BTCUSDT&interval=1d&limit=5`,
+      {cache:'no-store'}
+    );
+
+    if(!r.ok)throw Error('HTTP '+r.status);
+
+    const rows=await r.json();
+
+    S.daily=rows.map(k=>({
+      time:k[0],
+      open:+k[1],
+      high:+k[2],
+      low:+k[3],
+      close:+k[4],
+      volume:+k[5],
+      closed:k[6]<Date.now()
+    }));
+
+    renderLiquidity();
+  }catch(e){
+    $('liquidityStatus').textContent='Daily data error';
+    $('liquidityStatus').className='pill bad';
+  }
+  }
 function message(raw){let m;try{m=JSON.parse(raw)}catch{return}let d=m.data||m;S.last=Date.now();if(d.e==='24hrTicker'){S.price=+d.c;S.pct=+d.P;S.high=+d.h;S.low=+d.l;S.vol=+d.v;renderPrice()}else if(d.e==='kline'){let k=d.k,c={time:k.t,open:+k.o,high:+k.h,low:+k.l,close:+k.c,volume:+k.v,closed:k.x},a=S.candles[k.i]||(S.candles[k.i]=[]),i=a.findIndex(x=>x.time===c.time);if(i>=0)a[i]=c;else a.push(c);if(a.length>300)a.shift();if(k.i===tf()){draw();metrics();$('candleState').textContent=c.closed?'Latest candle CLOSED':'Current candle forming'}}}
 function connect(){clearTimeout(S.retry);if(S.ws)try{S.ws.close()}catch{}status('Connecting');let w=new WebSocket(WS);S.ws=w;w.onopen=()=>status('Connected','ok');w.onmessage=e=>message(e.data);w.onerror=()=>status('Feed error','bad');w.onclose=()=>{status('Disconnected · retrying','bad');S.retry=setTimeout(connect,4000)}}
 function draw(){let a=S.candles[tf()]||[],c=$('chart'),x=c.getContext('2d'),w=c.width,h=c.height;x.clearRect(0,0,w,h);x.fillStyle='#0d1726';x.fillRect(0,0,w,h);if(!a.length){x.fillStyle='#9aabc1';x.fillText('Loading candles…',20,30);return}let d=a.slice(-65),lo=Math.min(...d.map(z=>z.low)),hi=Math.max(...d.map(z=>z.high)),rg=hi-lo||1,y=p=>h-22-(p-lo)/rg*(h-44),step=(w-30)/d.length,cw=Math.max(3,step*.58);x.strokeStyle='#26364d';for(let j=0;j<5;j++){let yy=18+j*(h-36)/4;x.beginPath();x.moveTo(0,yy);x.lineTo(w,yy);x.stroke()}d.forEach((z,i)=>{let xx=15+i*step+step/2,up=z.close>=z.open,col=up?'#35c98b':'#ff6878';x.strokeStyle=col;x.fillStyle=col;x.beginPath();x.moveTo(xx,y(z.high));x.lineTo(xx,y(z.low));x.stroke();let top=y(Math.max(z.open,z.close)),bot=y(Math.min(z.open,z.close));x.fillRect(xx-cw/2,top,cw,Math.max(1,bot-top))});x.fillStyle='#9aabc1';x.font='12px system-ui';x.fillText('$'+fmt(hi),8,13);x.fillText('$'+fmt(lo),8,h-5);$('candleCount').textContent='Candles: '+a.length}
