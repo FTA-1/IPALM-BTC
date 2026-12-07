@@ -85,7 +85,7 @@
 'use strict';
 const API='https://api.binance.com/api/v3';
 const WS='wss://stream.binance.com:9443/stream?streams=btcusdt@ticker/btcusdt@kline_5m/btcusdt@kline_15m/btcusdt@kline_1h';
-const S={ws:null,candles:{'5m':[],'15m':[],'1h':[]},last:0,price:null,pct:0,high:0,low:0,vol:0,retry:null};
+const S={ws:null,candles:{'5m':[],'15m':[],'1h':[]},daily:[],last:0,price:null,pct:0,high:0,low:0,vol:0,retry:null};
 const $=id=>document.getElementById(id),tf=()=>$('tf').value,fmt=n=>Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 function status(t,c='warn'){$('connection').innerHTML='<i class="dot"></i>'+t;$('connection').className='pill '+c;}
 function freshness(){let age=S.last?Date.now()-S.last:Infinity;if(age<10000){$('freshness').textContent='LIVE · '+Math.round(age/1000)+'s';$('freshness').className='pill ok'}else if(age<30000){$('freshness').textContent='DELAYED · '+Math.round(age/1000)+'s';$('freshness').className='pill warn'}else{$('freshness').textContent='STALE / NO DATA';$('freshness').className='pill bad'}}
