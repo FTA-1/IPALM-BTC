@@ -1027,6 +1027,7 @@ document.addEventListener('visibilitychange',()=>{
 });
 
 (async function start(){
+  await initSignalJournal();
   await reloadAllHistory();
   connect();
   renderAll();
