@@ -1,0 +1,811 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101827">
+<title>IPALM-BTC Assistant</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#131e30;--line:#26364d;--muted:#9aabc1;--text:#edf4ff;--green:#35c98b;--red:#ff6878;--amber:#f5bd55;--blue:#70aaff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,-apple-system,sans-serif}
+header{padding:15px;background:#101a2a;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+h1{font-size:20px;margin:0 0 4px}.sub,.small{font-size:12px;color:var(--muted)}
+main{max-width:820px;margin:auto;padding:12px;display:grid;gap:11px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap}
+.price{font-size:29px;font-weight:750}.muted{color:var(--muted)}
+.pill{border:1px solid var(--line);border-radius:999px;padding:5px 9px;font-size:11px;white-space:normal}
+.ok{color:var(--green)}.bad{color:var(--red)}.warn{color:var(--amber)}.blue{color:var(--blue)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.metric{background:#0d1726;border:1px solid var(--line);border-radius:10px;padding:9px;min-width:0}
+.metric b{display:block;font-size:15px;margin-top:4px;overflow-wrap:anywhere}
+button,select{background:#203653;color:var(--text);border:1px solid #355276;border-radius:9px;padding:10px;font:inherit}
+button{font-weight:650}select{background:#0d1726}button:active{transform:scale(.98)}
+canvas{width:100%;height:220px;display:block;background:#0d1726;border:1px solid var(--line);border-radius:10px}
+ul{padding-left:18px}li{margin:4px 0}.section-title{font-size:12px;color:var(--muted);font-weight:700;letter-spacing:.04em}
+.event{padding:7px 0;border-bottom:1px solid var(--line)}.event:last-child{border:0}
+.goodline{color:var(--green)}.badline{color:var(--red)}.warningline{color:var(--amber)}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:8px 14px 24px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--amber);margin-right:5px}
+.note{border-left:3px solid var(--amber);padding:8px 10px;background:#171f2b;border-radius:6px}
+hr{border:0;border-top:1px solid var(--line);margin:10px 0}
+@media(min-width:650px){main{padding:16px}.price{font-size:34px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="row">
+  <div><h1>IPALM-BTC Assistant</h1><div class="sub">Data Engine v2 · Multi-timeframe price-action research</div></div>
+  <span class="pill warn" id="connection"><i class="dot"></i>Connecting</span>
+ </div>
+</header>
+<main>
+<section class="card">
+ <div class="row">
+  <div><div class="small">BINANCE BTCUSDT · REFERENCE PRICE ONLY</div><div class="price" id="price">Loading…</div><div id="change" class="small">Waiting for ticker</div></div>
+  <div><div class="small">Ticker update</div><b id="updated">—</b><div class="small">24h rolling statistics</div></div>
+ </div>
+</section>
+
+<section class="card">
+ <div class="row"><b>Market candles</b><select id="tf"><option value="5m">M5</option><option value="15m">M15</option><option value="1h">H1</option></select></div>
+ <div style="height:9px"></div><canvas id="chart" width="760" height="320"></canvas>
+ <div class="row small" style="margin-top:7px"><span id="candleCount">Candles: —</span><span id="candleState">Waiting for candles</span></div>
+ <div class="small muted">Chart shows Binance BTCUSDT. It is not an Exness execution chart.</div>
+</section>
+
+<section class="card">
+ <div class="row"><b>1 · Data Integrity v2</b><span class="pill warn" id="integrityOverall">Checking</span></div>
+ <div class="grid" style="margin-top:9px">
+  <div class="metric"><span class="small">Ticker stream</span><b id="tickerHealth">Waiting</b><span class="small" id="tickerAge">No update yet</span></div>
+  <div class="metric"><span class="small">WebSocket</span><b id="socketHealth">Connecting</b><span class="small" id="socketAge">—</span></div>
+  <div class="metric"><span class="small">M5 candle stream</span><b id="health5m">Waiting</b><span class="small" id="age5m">No update yet</span></div>
+  <div class="metric"><span class="small">M15 candle stream</span><b id="health15m">Waiting</b><span class="small" id="age15m">No update yet</span></div>
+  <div class="metric"><span class="small">H1 candle stream</span><b id="health1h">Waiting</b><span class="small" id="age1h">No update yet</span></div>
+  <div class="metric"><span class="small">History load</span><b id="historyHealth">Loading</b><span class="small" id="historyDetail">REST candle history</span></div>
+ </div>
+ <div class="note small" style="margin-top:9px">Analysis is blocked when required market data is stale. Ticker freshness and each candle stream are monitored separately. Browser background suspension can delay updates; check freshness after returning to the page.</div>
+ <div class="row" style="margin-top:10px"><button id="reconnect">Reconnect feed</button><button id="refresh">Reload all history</button></div>
+</section>
+
+<section class="card">
+ <div class="row"><b>2 · Market Structure Engine</b><span class="pill warn" id="structureStatus">Collecting</span></div>
+ <div class="grid" style="margin-top:9px">
+  <div class="metric"><span class="small">H1 directional bias</span><b id="bias1h">—</b></div>
+  <div class="metric"><span class="small">M15 directional bias</span><b id="bias15m">—</b></div>
+  <div class="metric"><span class="small">M5 directional bias</span><b id="bias5m">—</b></div>
+  <div class="metric"><span class="small">MTF alignment</span><b id="alignment">—</b></div>
+ </div>
+ <hr><div class="section-title">LATEST CONFIRMED STRUCTURE EVENTS</div><div id="structureEvents" class="small muted" style="margin-top:7px">Waiting for closed candles…</div>
+ <hr><div class="section-title">CONFIRMED SWINGS · SELECTED TIMEFRAME</div><div id="swingList" class="small muted" style="margin-top:7px">Waiting…</div>
+ <p class="small muted">Swing pivots require three candles on each side. A pivot becomes available only after its right-side candles close. BOS/CHoCH labels are algorithmic interpretations, not universally standard definitions.</p>
+</section>
+
+<section class="card">
+ <div class="row"><b>3 · Liquidity Map v2</b><span class="pill warn" id="liquidityStatus">Collecting</span></div>
+ <div class="small muted">Selected timeframe: <b id="liquidityTF">M5</b> · Previous-day levels use Binance UTC daily candles.</div>
+ <div class="grid" style="margin-top:9px">
+  <div class="metric"><span class="small">Previous UTC day high</span><b id="pdh">—</b><span class="small" id="pdhStatus">Waiting</span></div>
+  <div class="metric"><span class="small">Previous UTC day low</span><b id="pdl">—</b><span class="small" id="pdlStatus">Waiting</span></div>
+ </div>
+ <hr><div class="section-title">EQUAL HIGHS · BUY-SIDE LIQUIDITY</div><div id="equalHighs" class="small muted" style="margin-top:7px">Scanning…</div>
+ <hr><div class="section-title">EQUAL LOWS · SELL-SIDE LIQUIDITY</div><div id="equalLows" class="small muted" style="margin-top:7px">Scanning…</div>
+ <hr><div class="section-title">RECENT LIQUIDITY EVENTS</div><div id="liquidityEvents" class="small muted" style="margin-top:7px">Waiting…</div>
+ <p class="small muted">Equal levels are grouped within an ATR-based tolerance. A sweep means price traded beyond a level and the candle closed back across it. This does not prove institutional activity.</p>
+</section>
+
+<section class="card">
+ <div class="row"><b>4 · Fair Value Gaps</b><span class="pill warn" id="fvgStatus">Collecting</span></div>
+ <div class="small muted">Three-candle imbalance candidates · selected timeframe</div>
+ <div id="fvgList" class="small muted" style="margin-top:9px">Waiting for candles…</div>
+ <p class="small muted">Bullish FVG: candle 3 low is above candle 1 high. Bearish FVG: candle 3 high is below candle 1 low. Only closed candles create gaps. Mitigation and invalidation are tracked separately.</p>
+</section>
+
+<section class="card">
+ <div class="row"><b>5 · Order Block Candidates</b><span class="pill warn" id="obStatus">Collecting</span></div>
+ <div class="small muted">Candidate zones linked to displacement and confirmed structure breaks · selected timeframe</div>
+ <div id="obList" class="small muted" style="margin-top:9px">Waiting for structure…</div>
+ <p class="small muted">A candidate is the last opposite-colour candle before a qualifying displacement candle that closes through a confirmed swing. This is a mechanical proxy, not proof of institutional orders.</p>
+</section>
+
+<section class="card">
+ <div class="row"><b>6 · IPALM Multi-Timeframe Setup Engine</b><span class="pill warn" id="setupStatus">Not ready</span></div>
+ <div class="grid" style="margin-top:9px">
+  <div class="metric"><span class="small">H1 context</span><b id="setupH1">—</b></div>
+  <div class="metric"><span class="small">M15 setup</span><b id="setupM15">—</b></div>
+  <div class="metric"><span class="small">M5 trigger</span><b id="setupM5">—</b></div>
+  <div class="metric"><span class="small">Data permission</span><b id="setupData">—</b></div>
+ </div>
+ <hr><div class="section-title">SETUP CHECKLIST</div><div id="setupChecks" class="small muted" style="margin-top:7px">Waiting for valid data…</div>
+ <hr><div class="section-title">ENGINE CONCLUSION</div><div id="setupConclusion" class="small muted" style="margin-top:7px">No analysis yet.</div>
+ <p class="note small" style="margin-top:10px">This is a research/education filter, not a buy/sell instruction. It does not calculate a broker-valid entry, stop, lot size or guaranteed outcome. Manual review is required. No automated execution is enabled.</p>
+</section>
+
+<section class="card">
+ <b>Live Market Metrics</b>
+ <div class="grid" style="margin-top:9px">
+  <div class="metric"><span class="small">24h rolling change</span><b id="dayChange">—</b></div>
+  <div class="metric"><span class="small">24h rolling high / low</span><b id="dayRange">—</b></div>
+  <div class="metric"><span class="small">Selected candle volume</span><b id="volume">—</b></div>
+  <div class="metric"><span class="small">ATR(14) · selected TF</span><b id="atr">—</b></div>
+  <div class="metric"><span class="small">Premium / Discount</span><b id="pdZone">—</b></div>
+  <div class="metric"><span class="small">Last completed candle</span><b id="lastClosed">—</b></div>
+ </div>
+</section>
+
+<section class="card">
+ <b>Development & Data Notes</b>
+ <ul class="small muted">
+  <li>Source: public Binance Spot BTCUSDT market data; no account connection or private trading data.</li>
+  <li>Binance BTCUSDT is a reference feed, not Exness BTCUSD. Prices, spreads, contract terms and candle construction can differ.</li>
+  <li>All daily levels are labelled UTC. The user's local South African time is UTC+2, but candle timestamps are stored as UTC epoch milliseconds.</li>
+  <li>Only closed candles are used for structure events, FVG creation, OB creation and setup checks.</li>
+  <li>Phone sleep, browser suspension, network loss and exchange outages can interrupt updates. A stale feed disables the setup conclusion.</li>
+  <li>SMC labels such as liquidity, BOS, CHoCH, FVG and order block are price-action interpretations, not directly observable institutional orders.</li>
+ </ul>
+</section>
+</main>
+<footer>IPALM-BTC · Educational analysis only · Manual trading only · No profitability guarantee.</footer>
+
+<script>
+'use strict';
+
+/* =========================================================
+   IPALM-BTC DATA ENGINE
+   Data source: Binance public Spot market data.
+   No API keys, account access or trade execution.
+   ========================================================= */
+
+const API='https://api.binance.com/api/v3';
+const WS='wss://stream.binance.com:9443/stream?streams=btcusdt@ticker/btcusdt@kline_5m/btcusdt@kline_15m/btcusdt@kline_1h';
+const INTERVALS=['5m','15m','1h'];
+const CONFIG={
+  pivotLeft:3,
+  pivotRight:3,
+  minCandles:40,
+  historyLimit:300,
+  tickerWarnMs:10000,
+  tickerStaleMs:30000,
+  candleWarnMs:15000,
+  candleStaleMs:45000,
+  equalAtrFactor:0.15,
+  equalMinPriceFactor:0.0003,
+  fvgMinAtr:0.05,
+  displacementAtr:1.0,
+  setupEventBars:6
+};
+const S={
+  ws:null,
+  candles:{'5m':[],'15m':[],'1h':[]},
+  daily:[],
+  tickerAt:0,
+  candleAt:{'5m':0,'15m':0,'1h':0},
+  socketAt:0,
+  socketOpenedAt:0,
+  price:null,pct:0,high:0,low:0,vol:0,
+  retry:null,reconnectTimer:null,
+  history:{'5m':false,'15m':false,'1h':false,daily:false},
+  historyErrors:[],
+  manualClose:false
+};
+const $=id=>document.getElementById(id);
+const tf=()=>$('tf').value;
+const fmt=n=>Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const timeText=t=>t?new Date(t).toLocaleString():'—';
+const ageText=ms=>!Number.isFinite(ms)?'No update yet':Math.max(0,Math.round(ms/1000))+'s ago';
+const closedCandles=interval=>(S.candles[interval]||[]).filter(c=>c.closed);
+const setPill=(id,text,cls='warn')=>{$(id).textContent=text;$(id).className='pill '+cls};
+const safeNum=n=>Number.isFinite(Number(n))?Number(n):null;
+
+/* ---------- DATA INTEGRITY V2 ---------- */
+
+function freshnessState(age,warnMs,staleMs){
+  if(!Number.isFinite(age))return 'WAITING';
+  if(age<=warnMs)return 'LIVE';
+  if(age<=staleMs)return 'DELAYED';
+  return 'STALE';
+}
+function renderIntegrity(){
+  const now=Date.now();
+  const tickerAge=S.tickerAt?now-S.tickerAt:Infinity;
+  const tickerState=freshnessState(tickerAge,CONFIG.tickerWarnMs,CONFIG.tickerStaleMs);
+  $('tickerHealth').textContent=tickerState;
+  $('tickerAge').textContent=ageText(tickerAge);
+  $('tickerHealth').className=tickerState==='LIVE'?'ok':tickerState==='DELAYED'?'warn':'bad';
+
+  const socketOpen=!!S.ws&&S.ws.readyState===WebSocket.OPEN;
+  $('socketHealth').textContent=socketOpen?'CONNECTED':S.ws&&S.ws.readyState===WebSocket.CONNECTING?'CONNECTING':'DISCONNECTED';
+  $('socketHealth').className=socketOpen?'ok':'bad';
+  $('socketAge').textContent=S.socketAt?'Last message '+ageText(now-S.socketAt):'No WebSocket message yet';
+
+  const candleStates=[];
+  for(const interval of INTERVALS){
+    const age=S.candleAt[interval]?now-S.candleAt[interval]:Infinity;
+    const state=freshnessState(age,CONFIG.candleWarnMs,CONFIG.candleStaleMs);
+    const suffix=interval==='5m'?'5m':interval==='15m'?'15m':'1h';
+    $('health'+suffix).textContent=state;
+    $('age'+suffix).textContent=ageText(age);
+    $('health'+suffix).className=state==='LIVE'?'ok':state==='DELAYED'?'warn':'bad';
+    candleStates.push(state);
+  }
+
+  const historyReady=INTERVALS.every(i=>S.history[i])&&S.history.daily;
+  $('historyHealth').textContent=historyReady?'LOADED':S.historyErrors.length?'ERROR':'LOADING';
+  $('historyHealth').className=historyReady?'ok':S.historyErrors.length?'bad':'warn';
+  $('historyDetail').textContent=S.historyErrors.length?S.historyErrors.slice(-2).join(' · '):'M5 / M15 / H1 + daily';
+
+  const allLive=tickerState==='LIVE'&&candleStates.every(x=>x==='LIVE');
+  const requiredReady=allLive&&socketOpen&&historyReady;
+  const anyStale=tickerState==='STALE'||candleStates.some(x=>x==='STALE');
+  if(requiredReady)setPill('integrityOverall','DATA HEALTHY · SETUP ENABLED','ok');
+  else if(anyStale)setPill('integrityOverall','STALE DATA · SETUP BLOCKED','bad');
+  else setPill('integrityOverall','WAITING / DELAYED · SETUP BLOCKED','warn');
+
+  return {
+    ticker:tickerState,
+    candles:Object.fromEntries(INTERVALS.map(i=>[i,freshnessState(S.candleAt[i]?now-S.candleAt[i]:Infinity,CONFIG.candleWarnMs,CONFIG.candleStaleMs)])),
+    socketOpen,historyReady,ready:requiredReady
+  };
+}
+
+/* ---------- PRICE / HISTORY / WEBSOCKET ---------- */
+
+function renderPrice(){
+  if(S.price===null)return;
+  $('price').textContent='$'+fmt(S.price);
+  $('change').textContent=(S.pct>=0?'+':'')+S.pct.toFixed(2)+'% over 24h';
+  $('change').className='small '+(S.pct>=0?'ok':'bad');
+  $('dayChange').textContent=(S.pct>=0?'+':'')+S.pct.toFixed(2)+'%';
+  $('dayRange').textContent='$'+fmt(S.high)+' / $'+fmt(S.low);
+  $('updated').textContent=new Date(S.tickerAt).toLocaleTimeString();
+}
+
+function parseKline(k){
+  return {
+    time:Number(k[0]),open:Number(k[1]),high:Number(k[2]),low:Number(k[3]),
+    close:Number(k[4]),volume:Number(k[5]),closeTime:Number(k[6]),
+    closed:Number(k[6])<Date.now()
+  };
+}
+function validCandle(c){
+  return [c.time,c.open,c.high,c.low,c.close,c.volume].every(Number.isFinite)&&
+    c.high>=Math.max(c.open,c.close,c.low)&&
+    c.low<=Math.min(c.open,c.close,c.high)&&c.high>0&&c.low>0;
+}
+function upsertCandle(interval,candle){
+  if(!validCandle(candle))return;
+  const arr=S.candles[interval]||(S.candles[interval]=[]);
+  const index=arr.findIndex(x=>x.time===candle.time);
+  if(index>=0)arr[index]=candle;
+  else arr.push(candle);
+  arr.sort((a,b)=>a.time-b.time);
+  if(arr.length>CONFIG.historyLimit)arr.splice(0,arr.length-CONFIG.historyLimit);
+}
+
+async function fetchHistory(interval){
+  const response=await fetch(`${API}/klines?symbol=BTCUSDT&interval=${interval}&limit=${CONFIG.historyLimit}`,{cache:'no-store'});
+  if(!response.ok)throw new Error(`${interval} HTTP ${response.status}`);
+  const rows=await response.json();
+  if(!Array.isArray(rows))throw new Error(`${interval} invalid response`);
+  S.candles[interval]=rows.map(parseKline).filter(validCandle);
+  S.history[interval]=S.candles[interval].length>0;
+}
+async function fetchDaily(){
+  const response=await fetch(`${API}/klines?symbol=BTCUSDT&interval=1d&limit=5`,{cache:'no-store'});
+  if(!response.ok)throw new Error(`Daily HTTP ${response.status}`);
+  const rows=await response.json();
+  S.daily=rows.map(parseKline).filter(validCandle);
+  S.history.daily=S.daily.length>0;
+}
+async function reloadAllHistory(){
+  S.historyErrors=[];
+  const tasks=await Promise.allSettled([
+    ...INTERVALS.map(i=>fetchHistory(i)),
+    fetchDaily()
+  ]);
+  tasks.forEach((result,index)=>{
+    if(result.status==='rejected')S.historyErrors.push(result.reason?.message||'History error');
+  });
+  drawChart();
+  renderAll();
+}
+
+function handleMessage(raw){
+  let packet;
+  try{packet=JSON.parse(raw)}catch{return}
+  const data=packet.data||packet;
+  const receivedAt=Date.now();
+  S.socketAt=receivedAt;
+
+  if(data.e==='24hrTicker'){
+    const price=safeNum(data.c),pct=safeNum(data.P),high=safeNum(data.h),low=safeNum(data.l),vol=safeNum(data.v);
+    if(price===null||pct===null||high===null||low===null)return;
+    S.price=price;S.pct=pct;S.high=high;S.low=low;S.vol=vol||0;
+    S.tickerAt=receivedAt;
+    renderPrice();
+    return;
+  }
+
+  if(data.e==='kline'&&data.k){
+    const k=data.k,interval=k.i;
+    if(!INTERVALS.includes(interval))return;
+    const candle={
+      time:Number(k.t),open:Number(k.o),high:Number(k.h),low:Number(k.l),
+      close:Number(k.c),volume:Number(k.v),closeTime:Number(k.T),closed:k.x===true
+    };
+    upsertCandle(interval,candle);
+    S.candleAt[interval]=receivedAt;
+    if(interval===tf()){
+      $('candleState').textContent=candle.closed?'Latest candle CLOSED':'Current candle forming';
+      drawChart();
+    }
+    renderAll();
+  }
+}
+
+function connect(){
+  S.manualClose=false;
+  clearTimeout(S.retry);
+  if(S.ws){
+    S.ws.onclose=null;
+    try{S.ws.close()}catch{}
+  }
+  setPill('connection','CONNECTING','warn');
+  const socket=new WebSocket(WS);
+  S.ws=socket;
+  socket.onopen=()=>{
+    if(S.ws!==socket)return;
+    S.socketOpenedAt=Date.now();
+    S.socketAt=Date.now();
+    setPill('connection','CONNECTED','ok');
+  };
+  socket.onmessage=event=>{
+    if(S.ws===socket)handleMessage(event.data);
+  };
+  socket.onerror=()=>{
+    if(S.ws===socket)setPill('connection','SOCKET ERROR','bad');
+  };
+  socket.onclose=()=>{
+    if(S.ws!==socket)return;
+    setPill('connection','DISCONNECTED · RETRYING','bad');
+    if(!S.manualClose)S.retry=setTimeout(connect,5000);
+  };
+  // Binance documents a 24-hour connection lifetime; rotate before that limit.
+  clearTimeout(S.reconnectTimer);
+  S.reconnectTimer=setTimeout(()=>{
+    if(S.ws===socket)connect();
+  },23*60*60*1000);
+}
+
+/* ---------- CHART / BASIC METRICS ---------- */
+
+function drawChart(){
+  const arr=S.candles[tf()]||[],canvas=$('chart'),ctx=canvas.getContext('2d');
+  const width=canvas.width,height=canvas.height;
+  ctx.clearRect(0,0,width,height);ctx.fillStyle='#0d1726';ctx.fillRect(0,0,width,height);
+  if(!arr.length){ctx.fillStyle='#9aabc1';ctx.fillText('Loading candles…',20,30);$('candleCount').textContent='Candles: 0';return}
+  const data=arr.slice(-70),low=Math.min(...data.map(c=>c.low)),high=Math.max(...data.map(c=>c.high));
+  const range=high-low||1,y=price=>height-24-(price-low)/range*(height-48);
+  const step=(width-30)/data.length,candleWidth=Math.max(3,step*.58);
+  ctx.strokeStyle='#26364d';
+  for(let j=0;j<5;j++){const yy=18+j*(height-36)/4;ctx.beginPath();ctx.moveTo(0,yy);ctx.lineTo(width,yy);ctx.stroke()}
+  data.forEach((c,i)=>{
+    const x=15+i*step+step/2,up=c.close>=c.open,color=up?'#35c98b':'#ff6878';
+    ctx.strokeStyle=color;ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(x,y(c.high));ctx.lineTo(x,y(c.low));ctx.stroke();
+    const top=y(Math.max(c.open,c.close)),bottom=y(Math.min(c.open,c.close));
+    ctx.fillRect(x-candleWidth/2,top,candleWidth,Math.max(1,bottom-top));
+  });
+  ctx.fillStyle='#9aabc1';ctx.font='12px system-ui';ctx.fillText('$'+fmt(high),8,13);ctx.fillText('$'+fmt(low),8,height-5);
+  $('candleCount').textContent='Candles: '+arr.length;
+}
+
+function atr(candles,period=14){
+  if(candles.length<period+1)return null;
+  const trueRanges=[];
+  for(let i=1;i<candles.length;i++){
+    const c=candles[i],p=candles[i-1];
+    trueRanges.push(Math.max(c.high-c.low,Math.abs(c.high-p.close),Math.abs(c.low-p.close)));
+  }
+  const values=trueRanges.slice(-period);
+  return values.reduce((sum,value)=>sum+value,0)/values.length;
+}
+
+/* ---------- 2 · MARKET STRUCTURE ENGINE ---------- */
+
+function analyseStructure(interval){
+  const candles=closedCandles(interval);
+  const left=CONFIG.pivotLeft,right=CONFIG.pivotRight;
+  if(candles.length<CONFIG.minCandles){
+    return {ready:false,bias:'Insufficient data',highs:[],lows:[],events:[],latestEvent:null};
+  }
+
+  const highs=[],lows=[];
+  for(let i=left;i<candles.length-right;i++){
+    const p=candles[i];
+    let isHigh=true,isLow=true;
+    for(let j=i-left;j<=i+right;j++){
+      if(j===i)continue;
+      if(candles[j].high>=p.high)isHigh=false;
+      if(candles[j].low<=p.low)isLow=false;
+    }
+    if(isHigh){
+      const previous=highs.at(-1);
+      highs.push({price:p.high,time:p.time,index:i,confirmedAt:i+right,
+        type:!previous?'SH':p.high>previous.price?'HH':p.high<previous.price?'LH':'EQ'});
+    }
+    if(isLow){
+      const previous=lows.at(-1);
+      lows.push({price:p.low,time:p.time,index:i,confirmedAt:i+right,
+        type:!previous?'SL':p.low>previous.price?'HL':p.low<previous.price?'LL':'EQ'});
+    }
+  }
+
+  function biasFrom(h,l){
+    const hh=h.slice(-2),ll=l.slice(-2);
+    if(hh.length<2||ll.length<2)return 'RANGE / UNCLEAR';
+    if(hh[1].type==='HH'&&ll[1].type==='HL')return 'BULLISH';
+    if(hh[1].type==='LH'&&ll[1].type==='LL')return 'BEARISH';
+    return 'RANGE / UNCLEAR';
+  }
+
+  const brokenHighs=new Set(),brokenLows=new Set(),events=[];
+  for(let i=1;i<candles.length;i++){
+    const eligibleHighs=highs.filter(p=>p.confirmedAt<i);
+    const eligibleLows=lows.filter(p=>p.confirmedAt<i);
+    const priorBias=biasFrom(eligibleHighs,eligibleLows);
+    const prev=candles[i-1],current=candles[i];
+    const crossedHighs=eligibleHighs.filter(p=>!brokenHighs.has(p.index)&&prev.close<=p.price&&current.close>p.price);
+    const crossedLows=eligibleLows.filter(p=>!brokenLows.has(p.index)&&prev.close>=p.price&&current.close<p.price);
+
+    if(crossedHighs.length){
+      crossedHighs.forEach(p=>brokenHighs.add(p.index));
+      const level=crossedHighs.sort((a,b)=>b.price-a.price)[0];
+      events.push({direction:'BULLISH',kind:priorBias==='BEARISH'?'CHoCH':priorBias==='BULLISH'?'BOS':'BREAK · UNCLASSIFIED',
+        time:current.time,index:i,price:level.price,levels:crossedHighs.length});
+    }
+    if(crossedLows.length){
+      crossedLows.forEach(p=>brokenLows.add(p.index));
+      const level=crossedLows.sort((a,b)=>a.price-b.price)[0];
+      events.push({direction:'BEARISH',kind:priorBias==='BULLISH'?'CHoCH':priorBias==='BEARISH'?'BOS':'BREAK · UNCLASSIFIED',
+        time:current.time,index:i,price:level.price,levels:crossedLows.length});
+    }
+  }
+
+  const latestHighs=highs.filter(p=>p.confirmedAt<candles.length);
+  const latestLows=lows.filter(p=>p.confirmedAt<candles.length);
+  const bias=biasFrom(latestHighs,latestLows);
+  return {ready:true,bias,highs:latestHighs,lows:latestLows,events,latestEvent:events.at(-1)||null,lastClose:candles.at(-1).close};
+}
+
+function renderStructure(){
+  const results={'1h':analyseStructure('1h'),'15m':analyseStructure('15m'),'5m':analyseStructure('5m')};
+  const ids={'1h':'bias1h','15m':'bias15m','5m':'bias5m'};
+  for(const interval of INTERVALS){
+    const r=results[interval],id=ids[interval],el=$(id);
+    el.textContent=r.ready?r.bias:'Waiting for candles';
+    el.className=r.bias==='BULLISH'?'ok':r.bias==='BEARISH'?'bad':'warn';
+  }
+  const a=results['1h'].bias,b=results['15m'].bias,c=results['5m'].bias;
+  let alignment='MIXED / UNCLEAR';
+  if(a==='BULLISH'&&b==='BULLISH'&&c==='BULLISH')alignment='ALL BULLISH';
+  else if(a==='BEARISH'&&b==='BEARISH'&&c==='BEARISH')alignment='ALL BEARISH';
+  else if(Object.values(results).some(r=>!r.ready))alignment='WAITING FOR DATA';
+  $('alignment').textContent=alignment;
+  $('alignment').className=alignment==='ALL BULLISH'?'ok':alignment==='ALL BEARISH'?'bad':'warn';
+
+  const eventLines=[];
+  for(const interval of ['1h','15m','5m']){
+    const r=results[interval];
+    const recent=r.events.slice(-3);
+    recent.forEach(e=>eventLines.push(`${interval.toUpperCase()} ${e.direction} ${e.kind} · $${fmt(e.price)} · ${timeText(e.time)}`));
+  }
+  $('structureEvents').textContent=eventLines.length?eventLines.slice(-7).join(' | '):'No confirmed close-based break found in loaded history';
+
+  const selected=analyseStructure(tf());
+  if(!selected.ready)$('swingList').textContent='Waiting for at least '+CONFIG.minCandles+' closed candles';
+  else{
+    const hs=selected.highs.slice(-3).map(p=>p.type+' $'+fmt(p.price));
+    const ls=selected.lows.slice(-3).map(p=>p.type+' $'+fmt(p.price));
+    $('swingList').textContent='Highs: '+(hs.join(' | ')||'None')+' — Lows: '+(ls.join(' | ')||'None');
+  }
+  const allReady=Object.values(results).every(r=>r.ready);
+  setPill('structureStatus',allReady?'ENGINE READY':'COLLECTING',''+(allReady?'ok':'warn'));
+  return results;
+}
+
+/* ---------- 3 · LIQUIDITY MAP V2 ---------- */
+
+function equalLevelClusters(points,tolerance){
+  const sorted=points.slice(-25).slice().sort((a,b)=>a.price-b.price);
+  const groups=[];
+  for(const point of sorted){
+    let group=groups.find(g=>Math.abs(g.mean-point.price)<=tolerance);
+    if(!group){group={items:[point],mean:point.price};groups.push(group)}
+    else{
+      group.items.push(point);
+      group.mean=group.items.reduce((s,p)=>s+p.price,0)/group.items.length;
+    }
+  }
+  return groups.filter(g=>g.items.length>=2).map(g=>({
+    price:g.mean,count:g.items.length,firstTime:g.items[0].time,lastTime:g.items.at(-1).time,
+    pivotIndexes:g.items.map(p=>p.index)
+  })).sort((a,b)=>b.lastTime-a.lastTime).slice(0,4);
+}
+
+function liquiditySnapshot(interval){
+  const candles=closedCandles(interval);
+  const structure=analyseStructure(interval);
+  if(!structure.ready||candles.length<CONFIG.minCandles)return {ready:false,events:[]};
+  const tolerance=Math.max((atr(candles)||0)*CONFIG.equalAtrFactor,candles.at(-1).close*CONFIG.equalMinPriceFactor);
+  const events=[];
+  const eqh=equalLevelClusters(structure.highs,tolerance);
+  const eql=equalLevelClusters(structure.lows,tolerance);
+  for(const group of eqh){
+    const result=levelState(group.price,'high',candles);
+    if(result.event)events.push({direction:'BEARISH',kind:'EQUAL-HIGH SWEEP',time:result.event.time,level:group.price});
+  }
+  for(const group of eql){
+    const result=levelState(group.price,'low',candles);
+    if(result.event)events.push({direction:'BULLISH',kind:'EQUAL-LOW SWEEP',time:result.event.time,level:group.price});
+  }
+  const completedDaily=S.daily.filter(c=>c.closed);
+  if(completedDaily.length){
+    const previous=completedDaily.at(-1);
+    const highResult=levelState(previous.high,'high',candles);
+    const lowResult=levelState(previous.low,'low',candles);
+    if(highResult.event)events.push({direction:'BEARISH',kind:'PDH SWEEP',time:highResult.event.time,level:previous.high});
+    if(lowResult.event)events.push({direction:'BULLISH',kind:'PDL SWEEP',time:lowResult.event.time,level:previous.low});
+  }
+  return {ready:true,events};
+}
+
+function levelState(level,side,candles){
+  const bars=candles.filter(c=>c.closed);
+  if(!bars.length)return {state:'WAITING',event:null};
+  const last=bars.at(-1);
+  if(side==='high'&&last.close>level)return {state:'BROKEN ABOVE',event:null};
+  if(side==='low'&&last.close<level)return {state:'BROKEN BELOW',event:null};
+  const recent=bars.slice(-12);
+  for(let i=recent.length-1;i>=0;i--){
+    const c=recent[i];
+    if(side==='high'&&c.high>level&&c.close<level)
+      return {state:'SWEPT · CLOSE BACK BELOW',event:{time:c.time,side,level}};
+    if(side==='low'&&c.low<level&&c.close>level)
+      return {state:'SWEPT · CLOSE BACK ABOVE',event:{time:c.time,side,level}};
+  }
+  return {state:'UNTOUCHED',event:null};
+}
+
+function renderLiquidity(){
+  const interval=tf(),candles=closedCandles(interval),structure=analyseStructure(interval);
+  $('liquidityTF').textContent=interval.toUpperCase();
+  const completedDaily=S.daily.filter(c=>c.closed);
+  const events=[];
+  if(completedDaily.length){
+    const prev=completedDaily.at(-1);
+    $('pdh').textContent='$'+fmt(prev.high);$('pdl').textContent='$'+fmt(prev.low);
+    const highState=levelState(prev.high,'high',candles),lowState=levelState(prev.low,'low',candles);
+    $('pdhStatus').textContent=highState.state;$('pdlStatus').textContent=lowState.state;
+    if(highState.event)events.push('PDH swept at '+timeText(highState.event.time));
+    if(lowState.event)events.push('PDL swept at '+timeText(lowState.event.time));
+  }else{
+    $('pdh').textContent='—';$('pdl').textContent='—';
+    $('pdhStatus').textContent='Daily history unavailable';$('pdlStatus').textContent='Daily history unavailable';
+  }
+  if(!structure.ready||candles.length<CONFIG.minCandles){
+    $('equalHighs').textContent='Collecting confirmed swing highs…';
+    $('equalLows').textContent='Collecting confirmed swing lows…';
+    $('liquidityEvents').textContent='Waiting for sufficient closed candles';
+    setPill('liquidityStatus','COLLECTING','warn');return;
+  }
+  const tolerance=Math.max((atr(candles)||0)*CONFIG.equalAtrFactor,candles.at(-1).close*CONFIG.equalMinPriceFactor);
+  const eqh=equalLevelClusters(structure.highs,tolerance),eql=equalLevelClusters(structure.lows,tolerance);
+  function describe(groups,side){
+    if(!groups.length)return 'No clustered equal levels detected';
+    return groups.map(g=>{
+      const state=levelState(g.price,side,candles);
+      if(state.event)events.push((side==='high'?'EQH':'EQL')+' swept at '+timeText(state.event.time));
+      return '$'+fmt(g.price)+' · '+g.count+' pivots · '+state.state;
+    }).join(' | ');
+  }
+  $('equalHighs').textContent=describe(eqh,'high');
+  $('equalLows').textContent=describe(eql,'low');
+  $('liquidityEvents').textContent=events.length?events.slice(-6).join(' | '):'No detected sweep in the recent 12 closed candles';
+  setPill('liquidityStatus',completedDaily.length?'MAP UPDATED':'DAILY LEVELS WAITING',completedDaily.length?'ok':'warn');
+  return {eqh,eql,events};
+}
+
+/* ---------- 4 · FAIR VALUE GAP ENGINE ---------- */
+
+function analyseFVG(interval){
+  const candles=closedCandles(interval),volatility=atr(candles);
+  if(candles.length<CONFIG.minCandles)return {ready:false,gaps:[]};
+  const gaps=[];
+  for(let i=2;i<candles.length;i++){
+    const first=candles[i-2],middle=candles[i-1],third=candles[i];
+    const body=Math.abs(middle.close-middle.open);
+    if(first.high<third.low){
+      const size=third.low-first.high;
+      if(!volatility||size<volatility*CONFIG.fvgMinAtr)continue;
+      const later=candles.slice(i+1);
+      const touched=later.find(c=>c.low<=third.low);
+      const filled=later.find(c=>c.low<=first.high);
+      const invalid=later.find(c=>c.close<first.high);
+      gaps.push({direction:'BULLISH',low:first.high,high:third.low,mid:(first.high+third.low)/2,
+        time:third.time,index:i,size,body,mitigated:!!touched,filled:!!filled,invalidated:!!invalid,
+        mitigationTime:touched?.time||null});
+    }
+    if(first.low>third.high){
+      const size=first.low-third.high;
+      if(!volatility||size<volatility*CONFIG.fvgMinAtr)continue;
+      const later=candles.slice(i+1);
+      const touched=later.find(c=>c.high>=third.high);
+      const filled=later.find(c=>c.high>=first.low);
+      const invalid=later.find(c=>c.close>first.low);
+      gaps.push({direction:'BEARISH',low:third.high,high:first.low,mid:(third.high+first.low)/2,
+        time:third.time,index:i,size,body,mitigated:!!touched,filled:!!filled,invalidated:!!invalid,
+        mitigationTime:touched?.time||null});
+    }
+  }
+  return {ready:true,gaps:gaps.slice(-20).reverse()};
+}
+function renderFVG(){
+  const result=analyseFVG(tf());
+  if(!result.ready){$('fvgList').textContent='Waiting for sufficient closed candles';setPill('fvgStatus','COLLECTING','warn');return result}
+  const active=result.gaps.filter(g=>!g.invalidated&&!g.filled);
+  const display=result.gaps.slice(0,6).map(g=>{
+    const state=g.invalidated?'INVALIDATED':g.filled?'FILLED':g.mitigated?'MITIGATED':'UNMITIGATED';
+    return `${g.direction} $${fmt(g.low)}–$${fmt(g.high)} · ${state} · ${timeText(g.time)}`;
+  });
+  $('fvgList').textContent=display.length?display.join(' | '):'No qualifying closed-candle FVG detected';
+  setPill('fvgStatus',active.length+' ACTIVE / '+result.gaps.length+' FOUND',''+(active.length?'ok':'warn'));
+  return result;
+}
+
+/* ---------- 5 · ORDER BLOCK CANDIDATES ---------- */
+
+function analyseOrderBlocks(interval,structure){
+  const candles=closedCandles(interval),volatility=atr(candles);
+  if(!structure?.ready||!volatility)return {ready:false,blocks:[]};
+  const events=structure.events,blocks=[];
+  for(const event of events){
+    if(event.kind==='BREAK · UNCLASSIFIED')continue;
+    const i=event.index,c=candles[i];
+    if(!c||Math.abs(c.close-c.open)<volatility*CONFIG.displacementAtr)continue;
+    let origin=-1;
+    for(let j=i-1;j>=Math.max(0,i-6);j--){
+      const candidate=candles[j];
+      const opposite=event.direction==='BULLISH'?candidate.close<candidate.open:candidate.close>candidate.open;
+      if(opposite){origin=j;break}
+    }
+    if(origin<0)continue;
+    const base=candles[origin];
+    // Mitigation/invalidation starts only after the structure-break candle.
+    const postBreak=candles.slice(i+1);
+    const mitigated=postBreak.some(x=>x.low<=base.high&&x.high>=base.low);
+    const invalidated=event.direction==='BULLISH'
+      ?postBreak.some(x=>x.close<base.low)
+      :postBreak.some(x=>x.close>base.high);
+    blocks.push({
+      direction:event.direction,low:base.low,high:base.high,time:base.time,
+      breakTime:event.time,displacement:Math.abs(c.close-c.open)/volatility,
+      mitigated,invalidated
+    });
+  }
+  return {ready:true,blocks:blocks.slice(-12).reverse()};
+}
+function renderOrderBlocks(structureResults){
+  const structure=structureResults[tf()]||analyseStructure(tf());
+  const result=analyseOrderBlocks(tf(),structure);
+  if(!result.ready){$('obList').textContent='Waiting for structure and ATR data';setPill('obStatus','COLLECTING','warn');return result}
+  $('obList').textContent=result.blocks.length?result.blocks.slice(0,6).map(b=>{
+    const state=b.invalidated?'INVALIDATED':b.mitigated?'MITIGATED':'UNMITIGATED';
+    return `${b.direction} $${fmt(b.low)}–$${fmt(b.high)} · ${state} · displacement ${b.displacement.toFixed(2)} ATR · ${timeText(b.time)}`;
+  }).join(' | '):'No qualifying displacement + structure-break order block candidate found';
+  const active=result.blocks.filter(b=>!b.invalidated&&!b.mitigated).length;
+  setPill('obStatus',active+' ACTIVE / '+result.blocks.length+' CANDIDATES',active?'ok':'warn');
+  return result;
+}
+
+/* ---------- PREMIUM / DISCOUNT ---------- */
+
+function premiumDiscount(structure,candles){
+  if(!structure?.ready||!structure.highs.length||!structure.lows.length)return 'Not available';
+  const high=structure.highs.at(-1).price,low=structure.lows.at(-1).price;
+  if(high<=low)return 'Not available';
+  const midpoint=(high+low)/2,price=candles.at(-1)?.close;
+  if(!Number.isFinite(price))return 'Not available';
+  return price>midpoint?'PREMIUM':price<midpoint?'DISCOUNT':'EQUILIBRIUM';
+}
+
+/* ---------- 6 · IPALM SETUP FILTER ---------- */
+
+function renderSetup(structures,liquidity,fvgs,orderBlocks,integrity){
+  const h1=structures['1h'],m15=structures['15m'],m5=structures['5m'];
+  const direction=h1?.bias==='BULLISH'?'BULLISH':h1?.bias==='BEARISH'?'BEARISH':null;
+  const selectedFvg=fvgs?.gaps||[],selectedObs=orderBlocks?.blocks||[];
+  const m15Event=m15?.latestEvent,m5Event=m5?.latestEvent;
+  const m15Liquidity=liquiditySnapshot('15m');
+  const recentDirectionalSweep=m15Liquidity.events.some(e=>e.direction===direction);
+  const checks=[
+    {label:'Live data integrity',pass:!!integrity?.ready},
+    {label:'H1 directional bias established',pass:!!direction},
+    {label:'M15 agrees with H1',pass:!!direction&&m15?.bias===direction},
+    {label:'M5 agrees with H1',pass:!!direction&&m5?.bias===direction},
+    {label:'Recent M15 liquidity sweep in reversal direction',pass:!!direction&&recentDirectionalSweep},
+    {label:'Recent M15 structure event in direction',pass:!!direction&&m15Event?.direction===direction&&m15Event.index>=closedCandles('15m').length-CONFIG.setupEventBars},
+    {label:'Recent M5 structure event in direction',pass:!!direction&&m5Event?.direction===direction&&m5Event.index>=closedCandles('5m').length-CONFIG.setupEventBars},
+    {label:'Unmitigated same-direction M5 FVG or OB',pass:!!direction&&(
+      selectedFvg.some(g=>g.direction===direction&&!g.mitigated&&!g.filled&&!g.invalidated)||
+      selectedObs.some(b=>b.direction===direction&&!b.mitigated&&!b.invalidated)
+    )}
+  ];
+  $('setupH1').textContent=h1?.ready?h1.bias:'WAITING';
+  $('setupM15').textContent=m15?.ready?m15.bias:'WAITING';
+  $('setupM5').textContent=m5?.ready?m5.bias:'WAITING';
+  $('setupData').textContent=integrity?.ready?'VALID':'BLOCKED';
+  $('setupData').className=integrity?.ready?'ok':'bad';
+  $('setupChecks').innerHTML=checks.map(c=>`<div class="event ${c.pass?'goodline':'warningline'}">${c.pass?'✓':'○'} ${c.label}</div>`).join('');
+  const allPass=checks.every(c=>c.pass);
+  const count=checks.filter(c=>c.pass).length;
+  if(allPass){
+    setPill('setupStatus','CONDITIONS ALIGNED · REVIEW','ok');
+    $('setupConclusion').textContent=`${direction} conditions aligned across H1 / M15 / M5. This is a watchlist condition only. Confirm the actual broker chart, spread, volatility, entry location, invalidation and risk manually.`;
+  }else{
+    setPill('setupStatus',integrity?.ready?'NO COMPLETE SETUP':'DATA BLOCKED','warn');
+    $('setupConclusion').textContent=`${count} of ${checks.length} filters passed. No complete IPALM setup condition. Do not treat partial alignment as a trade signal.`;
+  }
+}
+
+/* ---------- RENDER ALL MODULES ---------- */
+
+function renderMetrics(){
+  const candles=closedCandles(tf()),last=candles.at(-1),volatility=atr(candles);
+  $('atr').textContent=volatility===null?'Need more candles':'$'+fmt(volatility);
+  $('volume').textContent=last?last.volume.toFixed(3)+' BTC':'—';
+  $('lastClosed').textContent=last?timeText(last.time):'—';
+  const structure=analyseStructure(tf());
+  $('pdZone').textContent=premiumDiscount(structure,candles);
+}
+function renderAll(){
+  const integrity=renderIntegrity();
+  const structures=renderStructure();
+  const liquidity=renderLiquidity();
+  const fvgs=renderFVG();
+  const obs=renderOrderBlocks(structures);
+  renderSetup(structures,liquidity,fvgs,obs,integrity);
+  renderMetrics();
+}
+
+$('tf').addEventListener('change',()=>{
+  drawChart();
+  renderAll();
+});
+$('reconnect').addEventListener('click',()=>{
+  connect();
+});
+$('refresh').addEventListener('click',async()=>{
+  $('candleState').textContent='Reloading history…';
+  await reloadAllHistory();
+  $('candleState').textContent='History reload completed · check integrity panel';
+});
+window.addEventListener('online',()=>connect());
+window.addEventListener('offline',()=>setPill('connection','DEVICE OFFLINE','bad'));
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden){
+    renderAll();
+    if(!S.ws||S.ws.readyState!==WebSocket.OPEN)connect();
+  }
+});
+
+(async function start(){
+  await reloadAllHistory();
+  connect();
+  renderAll();
+  setInterval(()=>{
+    renderAll();
+  },2000);
+})();
+</script>
+</body>
+</html>
