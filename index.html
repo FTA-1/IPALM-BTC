@@ -783,6 +783,210 @@ function renderSetup(structures,liquidity,fvgs,orderBlocks,integrity){
 
 /* ---------- RENDER ALL MODULES ---------- */
 
+ /* ---------- 7 · IPALM SIGNAL JOURNAL STORAGE ---------- */
+
+const JOURNAL_DB_NAME = 'IPALM_BTC_JOURNAL';
+const JOURNAL_DB_VERSION = 1;
+let journalDB = null;
+
+function initSignalJournal(){
+  return new Promise((resolve,reject)=>{
+    if(!('indexedDB' in window)){
+      setJournalStatus('STORAGE NOT SUPPORTED','bad');
+      reject(new Error('IndexedDB is not supported'));
+      return;
+    }
+
+    const request=indexedDB.open(JOURNAL_DB_NAME,JOURNAL_DB_VERSION);
+
+    request.onupgradeneeded=event=>{
+      const db=event.target.result;
+
+      if(!db.objectStoreNames.contains('signals')){
+        const store=db.createObjectStore('signals',{keyPath:'id'});
+        store.createIndex('createdAt','createdAt',{unique:false});
+        store.createIndex('outcome','outcome',{unique:false});
+      }
+    };
+
+    request.onsuccess=()=>{
+      journalDB=request.result;
+      setJournalStatus('STORAGE READY','ok');
+      renderSignalJournal();
+      resolve(journalDB);
+    };
+
+    request.onerror=()=>{
+      setJournalStatus('STORAGE ERROR','bad');
+      reject(request.error);
+    };
+  });
+}
+
+function setJournalStatus(message,type){
+  const el=$('journalStatus');
+  if(!el)return;
+  el.textContent=message;
+  el.className='pill '+(type||'warn');
+}
+
+function saveSignal(record){
+  return new Promise((resolve,reject)=>{
+    if(!journalDB){
+      reject(new Error('Journal database is not ready'));
+      return;
+    }
+
+    if(!record||!record.id||!['BUY','SELL'].includes(record.direction)){
+      reject(new Error('Invalid signal record'));
+      return;
+    }
+
+    const signal={
+      ...record,
+      createdAt:record.createdAt||Date.now(),
+      outcome:record.outcome||'PENDING',
+      outcomeUpdatedAt:null
+    };
+
+    const tx=journalDB.transaction('signals','readwrite');
+    const request=tx.objectStore('signals').add(signal);
+
+    request.onsuccess=()=>resolve({saved:true,id:signal.id});
+    request.onerror=event=>{
+      if(request.error?.name==='ConstraintError'){
+        event.preventDefault();
+        event.stopPropagation();
+        resolve({saved:false,duplicate:true,id:signal.id});
+      }else{
+        reject(request.error);
+      }
+    };
+
+    tx.oncomplete=()=>renderSignalJournal();
+    tx.onerror=()=>reject(tx.error);
+    tx.onabort=()=>reject(tx.error||new Error('Journal save aborted'));
+  });
+}
+
+function getAllSignals(){
+  return new Promise((resolve,reject)=>{
+    if(!journalDB){
+      reject(new Error('Journal database is not ready'));
+      return;
+    }
+
+    const tx=journalDB.transaction('signals','readonly');
+    const request=tx.objectStore('signals').getAll();
+
+    request.onsuccess=()=>resolve(
+      request.result.sort((a,b)=>b.createdAt-a.createdAt)
+    );
+    request.onerror=()=>reject(request.error);
+  });
+}
+
+function updateSignalOutcome(id,outcome,details={}){
+  return new Promise((resolve,reject)=>{
+    if(!journalDB){
+      reject(new Error('Journal database is not ready'));
+      return;
+    }
+
+    const tx=journalDB.transaction('signals','readwrite');
+    const store=tx.objectStore('signals');
+    const request=store.get(id);
+
+    request.onsuccess=()=>{
+      const signal=request.result;
+      if(!signal){
+        reject(new Error('Signal not found: '+id));
+        return;
+      }
+
+      signal.outcome=outcome;
+      signal.outcomeDetails=details;
+      signal.outcomeUpdatedAt=Date.now();
+      store.put(signal);
+    };
+
+    request.onerror=()=>reject(request.error);
+    tx.oncomplete=()=>{
+      renderSignalJournal();
+      resolve(true);
+    };
+    tx.onerror=()=>reject(tx.error);
+  });
+}
+
+async function renderSignalJournal(){
+  if(!journalDB)return;
+
+  try{
+    const signals=await getAllSignals();
+    const completed=signals.filter(s=>
+      ['WIN','LOSS'].includes(s.outcome)
+    );
+
+    $('journalTotal').textContent=signals.length;
+    $('journalCompleted').textContent=completed.length;
+    $('journalWins').textContent=signals.filter(s=>s.outcome==='WIN').length;
+    $('journalLosses').textContent=signals.filter(s=>s.outcome==='LOSS').length;
+
+    const list=$('journalList');
+    list.textContent='';
+
+    if(!signals.length){
+      list.textContent='No signals recorded yet.';
+      return;
+    }
+
+    signals.slice(0,10).forEach(signal=>{
+      const item=document.createElement('div');
+      item.className='event';
+
+      const date=new Date(signal.createdAt).toLocaleString();
+
+      item.textContent=
+        date+' · '+signal.direction+
+        ' · '+(signal.outcome||'PENDING')+
+        ' · '+(Number.isFinite(signal.entry)?'$'+fmt(signal.entry):'Entry pending');
+
+      list.appendChild(item);
+    });
+
+  }catch(error){
+    setJournalStatus('JOURNAL READ ERROR','bad');
+    console.error('Journal display error:',error);
+  }
+}
+
+async function exportSignalJournal(){
+  try{
+    const signals=await getAllSignals();
+    const blob=new Blob(
+      [JSON.stringify(signals,null,2)],
+      {type:'application/json'}
+    );
+
+    const url=URL.createObjectURL(blob);
+    const link=document.createElement('a');
+    link.href=url;
+    link.download='IPALM-BTC-signal-journal-'+
+      new Date().toISOString().slice(0,10)+'.json';
+
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+
+  }catch(error){
+    console.error('Journal export failed:',error);
+    setJournalStatus('EXPORT FAILED','bad');
+  }
+}
+
+$('exportJournal').addEventListener('click',exportSignalJournal);
 function renderMetrics(){
   const candles=closedCandles(tf()),last=candles.at(-1),volatility=atr(candles);
   $('atr').textContent=volatility===null?'Need more candles':'$'+fmt(volatility);
