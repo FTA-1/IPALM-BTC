@@ -45,6 +45,38 @@
     close beyond a confirmed swing level. This is analysis, not a trade signal.
   </p>
 </section>
+  <section class="card">
+  <div class="row">
+    <b>IPALM Liquidity Map</b>
+    <span class="pill warn" id="liquidityStatus">Loading</span>
+  </div>
+  <p class="small muted">Selected timeframe: <b id="liquidityTF">M5</b></p>
+  <div class="grid">
+    <div class="metric">
+      <span class="small">Previous-day high</span>
+      <b id="pdh">—</b>
+      <span class="small" id="pdhStatus">Waiting</span>
+    </div>
+    <div class="metric">
+      <span class="small">Previous-day low</span>
+      <b id="pdl">—</b>
+      <span class="small" id="pdlStatus">Waiting</span>
+    </div>
+  </div>
+  <div style="height:12px"></div>
+  <b class="small">EQUAL HIGHS · BUY-SIDE LIQUIDITY</b>
+  <div id="equalHighs" class="small muted" style="margin-top:8px">Scanning…</div>
+  <div style="height:12px"></div>
+  <b class="small">EQUAL LOWS · SELL-SIDE LIQUIDITY</b>
+  <div id="equalLows" class="small muted" style="margin-top:8px">Scanning…</div>
+  <div style="height:12px"></div>
+  <b class="small">RECENT LIQUIDITY EVENTS</b>
+  <div id="liquidityEvents" class="small muted" style="margin-top:8px">Waiting…</div>
+  <p class="small muted">
+    Levels are calculated from Binance BTCUSDT candles. Sweeps are
+    potential price-action events, not proof of institutional orders.
+  </p>
+  </section>
 <section class="card"><b>Live market metrics</b><div style="height:10px"></div><div class="grid"><div class="metric"><span class="small">24h change</span><b id="dayChange">—</b></div><div class="metric"><span class="small">24h high / low</span><b id="dayRange">—</b></div><div class="metric"><span class="small">Current candle volume</span><b id="volume">—</b></div><div class="metric"><span class="small">ATR(14) · selected TF</span><b id="atr">—</b></div></div></section>
 <section class="card"><div class="row"><b>Data integrity</b><span class="pill" id="freshness">Checking</span></div><ul class="small muted"><li>Feed is Binance BTCUSDT, not Exness BTCUSD pricing.</li><li>Signals are deliberately disabled in this milestone.</li><li>Only closed candles will be used later for BOS, CHoCH and confirmations.</li><li>Stale or disconnected data must never be treated as live.</li></ul><div class="row"><button id="reconnect">Reconnect feed</button><button id="refresh">Reload candle history</button></div></section>
 <section class="card"><b>Full IPALM strategy modules</b><div class="grid" style="margin-top:10px"><div class="metric"><span class="small">Market structure</span><b class="warn">Next milestone</b></div><div class="metric"><span class="small">Liquidity mapping</span><b class="warn">Next milestone</b></div><div class="metric"><span class="small">FVG / Order Blocks</span><b class="warn">Next milestone</b></div><div class="metric"><span class="small">Risk engine</span><b class="warn">Next milestone</b></div></div></section>
