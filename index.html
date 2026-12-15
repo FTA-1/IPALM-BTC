@@ -159,6 +159,34 @@ hr{border:0;border-top:1px solid var(--line);margin:10px 0}
  </p>
  </section>
  
+
+<section class="card" id="researchAnalytics">
+ <div class="row"><b>9 · IPALM Research &amp; Analytics</b><span class="pill warn" id="researchStatus">WAITING FOR JOURNAL</span></div>
+ <div class="grid" style="margin-top:9px">
+  <div class="metric"><span class="small">Total records</span><b id="researchTotal">0</b></div>
+  <div class="metric"><span class="small">Pending outcomes</span><b id="researchPending">0</b></div>
+  <div class="metric"><span class="small">Completed W / L</span><b id="researchCompleted">0 / 0</b></div>
+  <div class="metric"><span class="small">Win rate</span><b id="researchWinRate">—</b></div>
+  <div class="metric"><span class="small">Average planned R:R</span><b id="researchAvgRR">—</b></div>
+  <div class="metric"><span class="small">Modelled expectancy</span><b id="researchExpectancy">—</b></div>
+  <div class="metric"><span class="small">Modelled profit factor</span><b id="researchPF">—</b></div>
+  <div class="metric"><span class="small">Max losing streak</span><b id="researchLosingStreak">0</b></div>
+ </div>
+ <hr>
+ <div class="section-title">RECORD A COMPLETED SIGNAL OUTCOME</div>
+ <div class="small muted" style="margin:7px 0">Select a pending signal only after checking its outcome against the market chart.</div>
+ <select id="researchSignalSelect" style="width:100%;margin-bottom:8px"><option value="">No pending signals</option></select>
+ <div class="row">
+  <button id="researchMarkWin" type="button">Mark WIN</button>
+  <button id="researchMarkLoss" type="button">Mark LOSS</button>
+ </div>
+ <div id="researchMessage" class="small muted" style="margin-top:8px">No outcomes have been changed.</div>
+ <hr>
+ <div class="section-title">RESEARCH NOTES</div>
+ <div id="researchNotes" class="small muted" style="margin-top:7px">Waiting for journal data…</div>
+ <p class="note small" style="margin-top:10px">Research only. Modelled R assumes each WIN reached its full planned TP (+ planned R:R) and each LOSS reached its full SL (−1R). It is not actual broker P/L and excludes spread, fees, slippage and partial exits. Outcomes are manually recorded. This module never changes strategy rules or places trades.</p>
+</section>
+
 <section class="card">
  <b>Live Market Metrics</b>
  <div class="grid" style="margin-top:9px">
@@ -1186,5 +1214,6 @@ document.addEventListener('visibilitychange',()=>{
   },2000);
 })();
 </script>
+<script src="./research-analytics.js"></script>
 </body>
 </html>
