@@ -21,7 +21,7 @@ jobs:
       - name: Check out research branch
         uses: actions/checkout@v4
         with:
-          ref: \${{ github.event.pull_request.head.ref || github.ref_name }}
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
           fetch-depth: 1
 
       - name: Set up Node.js
@@ -37,7 +37,7 @@ jobs:
 
       - name: Commit research reports to branch
         env:
-          BRANCH_NAME: \${{ github.event.pull_request.head.ref || github.ref_name }}
+          BRANCH_NAME: ${{ github.event.pull_request.head.ref || github.ref_name }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -46,5 +46,5 @@ jobs:
             echo "No report changes to commit."
           else
             git commit -m "Add BTC 2026 baseline replay diagnostics"
-            git push origin "HEAD:\${BRANCH_NAME}"
+            git push origin "HEAD:${BRANCH_NAME}"
           fi
