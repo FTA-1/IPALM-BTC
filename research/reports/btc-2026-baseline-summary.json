@@ -89,6 +89,10 @@
     },
     "all_eight_alignments": 243,
     "rr_or_swing_rejections": 241,
+    "rr_rejection_reasons": {
+      "PLANNED_RR_BELOW_2": 189,
+      "NO_OPPOSING_TARGET_PIVOT": 52
+    },
     "eligible_signals": 2,
     "filter_8_components": {
       "fvg_pass_evaluations": 36243,

@@ -26,6 +26,13 @@ Data audit: PASS · 101952 M5 candles · 2026-01-01T00:00:00.000Z to 2026-12-20T
 | Recent M5 structure event | 14305 | 87168 | 14.10% | 371 |
 | Unmitigated same-direction M5 FVG or OB | 45431 | 56042 | 44.77% | 9 |
 
+## Swing / RR rejection reasons
+
+| Reason | Count |
+|---|---:|
+| PLANNED_RR_BELOW_2 | 189 |
+| NO_OPPOSING_TARGET_PIVOT | 52 |
+
 ## FVG vs OB filter-8 ablation
 
 | Variant | Eligible signals | Closed | Wins | Losses | Win rate | Net R |
