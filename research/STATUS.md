@@ -18,11 +18,21 @@
 
 ## Not yet completed
 - [ ] Browser runtime test of the GitHub-hosted loader.
-- [ ] Chronological replay engine.
-- [ ] Original eight-filter signal and rejection ledger.
-- [ ] Swing SL / opposing swing TP / minimum 2:1 RR simulation.
-- [ ] Trade outcome report and filter diagnostics.
+- [x] Chronological BTC 2026 replay runner added and executed on GitHub Actions.
+- [x] Original eight-filter signal and rejection ledger generated.
+- [x] Swing SL / opposing swing TP / minimum 2:1 RR simulation completed.
+- [x] Trade outcome report and filter diagnostics generated.
 - [ ] Independent and combination strategy experiments.
 
 ## Important
 No strategy performance result has been calculated yet. The dataset being uploaded is not a backtest result. Keep the live `main` branch, `index.html`, live signal engine and local signal journal unchanged until the separate research implementation is reviewed.
+
+## First baseline replay (21 Dec 2026)
+- GitHub Actions run 50921107573 completed successfully.
+- 101,952 M5 candles audited; zero gaps and duplicates.
+- 101,473 M5 closes evaluated after timeframe warm-up.
+- 243 eight-filter alignments; 241 rejected by missing swing levels and/or planned RR below 2:1.
+- 2 eligible SELL records, both from the same overlapping market move; both hit target.
+- Observed 100% win rate is only 2 records and is not statistically meaningful.
+- Full interpretation: `research/reports/btc-2026-first-run-analysis.md`.
+- Do not modify live `main`, live engine or journal based on this small sample.
