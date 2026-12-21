@@ -85,3 +85,12 @@ The combined eighth filter was split diagnostically without changing the other s
 - Both FVG-only and OB-only produced the same 2 eligible signals as the original OR rule.
 
 This means the two qualifying signal records passed both component variants; neither component independently added a different eligible trade in this dataset. The two records remain one overlapping September market-move episode. The sample is too small to conclude FVG or OB is better.
+
+## Exact breakdown of the 241 swing / RR rejections
+
+The replay now records the reason instead of grouping all failures together:
+- 189 were rejected because planned reward-to-risk was below 2:1 (78.42%).
+- 52 were rejected because no confirmed opposing M5 target pivot existed (21.58%).
+- No full eight-filter alignment was rejected for a missing stop pivot or invalid positive risk/reward calculation in this dataset.
+
+This identifies the minimum-RR threshold as the largest final trade gate in the 2026 sample. It does not justify lowering the 2:1 requirement; any alternative RR threshold must be tested as a separately labelled experiment and validated out of sample.
