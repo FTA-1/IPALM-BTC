@@ -1,4 +1,5 @@
 "use strict";
+// Re-run after report-push race fix; includes FVG-only and OB-only ablations.
 const fs=require("node:fs"),path=require("node:path");
 const ROOT=path.resolve(__dirname,".."),DATA=path.join(ROOT,"research","data"),OUT=path.join(ROOT,"research","reports");
 const C={left:3,right:3,min:40,limit:300,eqAtr:.15,eqPct:.0003,fvgAtr:.05,dispAtr:1,eventBars:6,minRR:2};
