@@ -36,3 +36,10 @@ No strategy performance result has been calculated yet. The dataset being upload
 - Observed 100% win rate is only 2 records and is not statistically meaningful.
 - Full interpretation: `research/reports/btc-2026-first-run-analysis.md`.
 - Do not modify live `main`, live engine or journal based on this small sample.
+
+### FVG / OB filter-8 ablation
+- FVG-only substitution: 234 full-filter alignments and 2 eligible signals.
+- OB-only substitution: 194 full-filter alignments and 2 eligible signals.
+- Original FVG OR OB: 243 full-filter alignments and 2 eligible signals.
+- Both variants produced the same two eligible signal records; the sample does not show one component outperforming the other.
+- Detailed component metrics are in `research/reports/btc-2026-baseline-summary.json` and `research/reports/btc-2026-component-ablation.csv`.
