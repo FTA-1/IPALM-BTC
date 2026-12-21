@@ -26,6 +26,16 @@ Data audit: PASS · 101952 M5 candles · 2026-01-01T00:00:00.000Z to 2026-12-20T
 | Recent M5 structure event | 14305 | 87168 | 14.10% | 371 |
 | Unmitigated same-direction M5 FVG or OB | 45431 | 56042 | 44.77% | 9 |
 
+## FVG vs OB filter-8 ablation
+
+| Variant | Eligible signals | Closed | Wins | Losses | Win rate | Net R |
+|---|---:|---:|---:|---:|---:|---:|
+| Original FVG OR OB | 2 | 2 | 2 | 0 | 100.00% | 7.3787 |
+| FVG only | 2 | 2 | 2 | 0 | 100 | 7.378699 |
+| OB only | 2 | 2 | 2 | 0 | 100 | 7.378699 |
+
+These ablations keep the other seven checks and the same swing/RR gate unchanged. FVG-only and OB-only are diagnostic substitutions for the combined eighth filter, not standalone strategies.
+
 ## Performance
 
 | Metric | Result |
@@ -45,4 +55,4 @@ Data audit: PASS · 101952 M5 candles · 2026-01-01T00:00:00.000Z to 2026-12-20T
 - This is one-year historical research, not a prediction or proof of profitability.
 - Filter 1 is an operational data gate; single-filter blockers are counts, not proof of filter value.
 
-Files: btc-2026-baseline-summary.json, btc-2026-rejection-ledger.csv, btc-2026-trades.csv.
+Files: btc-2026-baseline-summary.json, btc-2026-rejection-ledger.csv, btc-2026-trades.csv, btc-2026-component-ablation.csv.

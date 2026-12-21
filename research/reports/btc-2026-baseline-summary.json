@@ -89,7 +89,17 @@
     },
     "all_eight_alignments": 243,
     "rr_or_swing_rejections": 241,
-    "eligible_signals": 2
+    "eligible_signals": 2,
+    "filter_8_components": {
+      "fvg_pass_evaluations": 36243,
+      "ob_pass_evaluations": 33216,
+      "both_pass_evaluations": 24028,
+      "neither_pass_evaluations": 56042,
+      "fvg_only_full_alignments": 234,
+      "ob_only_full_alignments": 194,
+      "fvg_only_eligible_signals": 2,
+      "ob_only_eligible_signals": 2
+    }
   },
   "performance": {
     "signals": 2,
@@ -105,6 +115,26 @@
     "average_planned_RR": 3.689349,
     "average_bars_held": 1.5,
     "average_MAE_R": 0.15942,
-    "average_MFE_R": 4.82411
+    "average_MFE_R": 4.82411,
+    "component_ablation": {
+      "fvg_only": {
+        "signals": 2,
+        "closed": 2,
+        "wins": 2,
+        "losses": 0,
+        "win_rate_percent": 100,
+        "net_R": 7.378699,
+        "expectancy_R": 3.689349
+      },
+      "ob_only": {
+        "signals": 2,
+        "closed": 2,
+        "wins": 2,
+        "losses": 0,
+        "win_rate_percent": 100,
+        "net_R": 7.378699,
+        "expectancy_R": 3.689349
+      }
+    }
   }
 }
