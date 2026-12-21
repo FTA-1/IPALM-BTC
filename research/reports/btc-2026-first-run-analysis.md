@@ -72,3 +72,16 @@ These numbers are not evidence of a reliable edge. The sample is too small, the 
 
 ## Next research step
 Do not loosen the original eight filters. First investigate why 241/243 full alignments fail the swing/RR gate. Then implement separately labelled independent FVG, OB, liquidity and structure tests, followed by selected combinations. Preserve the original baseline unchanged.
+
+## FVG vs OB component ablation
+
+The combined eighth filter was split diagnostically without changing the other seven checks or the swing/RR gate:
+- FVG was available and unmitigated in 36,243 evaluations.
+- OB was available and unmitigated in 33,216 evaluations.
+- Both were available in 24,028 evaluations.
+- Neither was available in 56,042 evaluations.
+- Replacing the combined OR filter with FVG-only produced 234 full-filter alignments.
+- Replacing it with OB-only produced 194 full-filter alignments.
+- Both FVG-only and OB-only produced the same 2 eligible signals as the original OR rule.
+
+This means the two qualifying signal records passed both component variants; neither component independently added a different eligible trade in this dataset. The two records remain one overlapping September market-move episode. The sample is too small to conclude FVG or OB is better.
