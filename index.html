@@ -54,8 +54,35 @@ hr{border:0;border-top:1px solid var(--line);margin:10px 0}
  <div class="small muted">Chart shows Binance BTCUSDT. It is not an Exness execution chart.</div>
 </section>
 
+<section class="card" id="liveSignal">
+ <div class="row"><b>1 · Live Signal Engine</b><span class="pill warn" id="liveSignalStatus">INITIALISING</span></div>
+ <div class="grid" style="margin-top:9px">
+  <div class="metric"><span class="small">Signal</span><b id="liveSignalDirection">WAIT</b></div>
+  <div class="metric"><span class="small">Planned reward:risk</span><b id="liveSignalRR">—</b></div>
+  <div class="metric"><span class="small">Entry · M5 close</span><b id="liveSignalEntry">—</b></div>
+  <div class="metric"><span class="small">Stop-loss</span><b id="liveSignalSL">—</b></div>
+  <div class="metric"><span class="small">Take-profit</span><b id="liveSignalTP">—</b></div>
+  <div class="metric"><span class="small">Signal candle</span><b id="liveSignalTime">—</b></div>
+ </div>
+ <div id="liveSignalNote" class="small muted" style="margin-top:9px">Waiting for a newly closed M5 candle. Historical candles will not generate signals on page load.</div>
+ <p class="note small" style="margin-top:10px">Rule-based research signals only. Levels use Binance BTCUSDT and confirmed swing proxies; Exness BTCUSD prices and execution may differ. Manual trading only.</p>
+ </section>
+
 <section class="card">
- <div class="row"><b>1 · Data Integrity v2</b><span class="pill warn" id="integrityOverall">Checking</span></div>
+ <div class="row"><b>2 · IPALM Multi-Timeframe Setup Engine</b><span class="pill warn" id="setupStatus">Not ready</span></div>
+ <div class="grid" style="margin-top:9px">
+  <div class="metric"><span class="small">H1 context</span><b id="setupH1">—</b></div>
+  <div class="metric"><span class="small">M15 setup</span><b id="setupM15">—</b></div>
+  <div class="metric"><span class="small">M5 trigger</span><b id="setupM5">—</b></div>
+  <div class="metric"><span class="small">Data permission</span><b id="setupData">—</b></div>
+ </div>
+ <hr><div class="section-title">SETUP CHECKLIST</div><div id="setupChecks" class="small muted" style="margin-top:7px">Waiting for valid data…</div>
+ <hr><div class="section-title">ENGINE CONCLUSION</div><div id="setupConclusion" class="small muted" style="margin-top:7px">No analysis yet.</div>
+ <p class="note small" style="margin-top:10px">This is a research/education filter, not a buy/sell instruction. It does not calculate a broker-valid entry, stop, lot size or guaranteed outcome. Manual review is required. No automated execution is enabled.</p>
+</section>
+
+<section class="card">
+ <div class="row"><b>3 · Data Integrity v2</b><span class="pill warn" id="integrityOverall">Checking</span></div>
  <div class="grid" style="margin-top:9px">
   <div class="metric"><span class="small">Ticker stream</span><b id="tickerHealth">Waiting</b><span class="small" id="tickerAge">No update yet</span></div>
   <div class="metric"><span class="small">WebSocket</span><b id="socketHealth">Connecting</b><span class="small" id="socketAge">—</span></div>
@@ -69,7 +96,7 @@ hr{border:0;border-top:1px solid var(--line);margin:10px 0}
 </section>
 
 <section class="card">
- <div class="row"><b>2 · Market Structure Engine</b><span class="pill warn" id="structureStatus">Collecting</span></div>
+ <div class="row"><b>4 · Market Structure Engine</b><span class="pill warn" id="structureStatus">Collecting</span></div>
  <div class="grid" style="margin-top:9px">
   <div class="metric"><span class="small">H1 directional bias</span><b id="bias1h">—</b></div>
   <div class="metric"><span class="small">M15 directional bias</span><b id="bias15m">—</b></div>
@@ -82,7 +109,7 @@ hr{border:0;border-top:1px solid var(--line);margin:10px 0}
 </section>
 
 <section class="card">
- <div class="row"><b>3 · Liquidity Map v2</b><span class="pill warn" id="liquidityStatus">Collecting</span></div>
+ <div class="row"><b>5 · Liquidity Map v2</b><span class="pill warn" id="liquidityStatus">Collecting</span></div>
  <div class="small muted">Selected timeframe: <b id="liquidityTF">M5</b> · Previous-day levels use Binance UTC daily candles.</div>
  <div class="grid" style="margin-top:9px">
   <div class="metric"><span class="small">Previous UTC day high</span><b id="pdh">—</b><span class="small" id="pdhStatus">Waiting</span></div>
@@ -95,45 +122,22 @@ hr{border:0;border-top:1px solid var(--line);margin:10px 0}
 </section>
 
 <section class="card">
- <div class="row"><b>4 · Fair Value Gaps</b><span class="pill warn" id="fvgStatus">Collecting</span></div>
+ <div class="row"><b>6 · Fair Value Gaps</b><span class="pill warn" id="fvgStatus">Collecting</span></div>
  <div class="small muted">Three-candle imbalance candidates · selected timeframe</div>
  <div id="fvgList" class="small muted" style="margin-top:9px">Waiting for candles…</div>
  <p class="small muted">Bullish FVG: candle 3 low is above candle 1 high. Bearish FVG: candle 3 high is below candle 1 low. Only closed candles create gaps. Mitigation and invalidation are tracked separately.</p>
 </section>
 
 <section class="card">
- <div class="row"><b>5 · Order Block Candidates</b><span class="pill warn" id="obStatus">Collecting</span></div>
+ <div class="row"><b>7 · Order Block Candidates</b><span class="pill warn" id="obStatus">Collecting</span></div>
  <div class="small muted">Candidate zones linked to displacement and confirmed structure breaks · selected timeframe</div>
  <div id="obList" class="small muted" style="margin-top:9px">Waiting for structure…</div>
  <p class="small muted">A candidate is the last opposite-colour candle before a qualifying displacement candle that closes through a confirmed swing. This is a mechanical proxy, not proof of institutional orders.</p>
 </section>
 
-<section class="card">
- <div class="row"><b>6 · IPALM Multi-Timeframe Setup Engine</b><span class="pill warn" id="setupStatus">Not ready</span></div>
- <div class="grid" style="margin-top:9px">
-  <div class="metric"><span class="small">H1 context</span><b id="setupH1">—</b></div>
-  <div class="metric"><span class="small">M15 setup</span><b id="setupM15">—</b></div>
-  <div class="metric"><span class="small">M5 trigger</span><b id="setupM5">—</b></div>
-  <div class="metric"><span class="small">Data permission</span><b id="setupData">—</b></div>
- </div>
- <hr><div class="section-title">SETUP CHECKLIST</div><div id="setupChecks" class="small muted" style="margin-top:7px">Waiting for valid data…</div>
- <hr><div class="section-title">ENGINE CONCLUSION</div><div id="setupConclusion" class="small muted" style="margin-top:7px">No analysis yet.</div>
- <p class="note small" style="margin-top:10px">This is a research/education filter, not a buy/sell instruction. It does not calculate a broker-valid entry, stop, lot size or guaranteed outcome. Manual review is required. No automated execution is enabled.</p>
-</section>
 
- <section class="card" id="liveSignal">
- <div class="row"><b>7 · Live Signal Engine</b><span class="pill warn" id="liveSignalStatus">INITIALISING</span></div>
- <div class="grid" style="margin-top:9px">
-  <div class="metric"><span class="small">Signal</span><b id="liveSignalDirection">WAIT</b></div>
-  <div class="metric"><span class="small">Planned reward:risk</span><b id="liveSignalRR">—</b></div>
-  <div class="metric"><span class="small">Entry · M5 close</span><b id="liveSignalEntry">—</b></div>
-  <div class="metric"><span class="small">Stop-loss</span><b id="liveSignalSL">—</b></div>
-  <div class="metric"><span class="small">Take-profit</span><b id="liveSignalTP">—</b></div>
-  <div class="metric"><span class="small">Signal candle</span><b id="liveSignalTime">—</b></div>
- </div>
- <div id="liveSignalNote" class="small muted" style="margin-top:9px">Waiting for a newly closed M5 candle. Historical candles will not generate signals on page load.</div>
- <p class="note small" style="margin-top:10px">Rule-based research signals only. Levels use Binance BTCUSDT and confirmed swing proxies; Exness BTCUSD prices and execution may differ. Manual trading only.</p>
- </section>
+
+ 
 
  <section class="card" id="signalJournal">
  <div class="row">
@@ -155,7 +159,7 @@ hr{border:0;border-top:1px solid var(--line);margin:10px 0}
   <button id="exportJournal" type="button">Export journal</button>
  </div>
  <p class="small muted" style="margin-top:9px">
-  Signals and outcomes will be stored locally on this device. Historical performance will remain unavailable until genuine signal records and outcomes have been collected. Export backups regularly.
+  Only qualified BUY/SELL signals are saved; WAIT and rejected setups are not journal entries. Storage READY means the database opened successfully, while the saved count shows how many signal records actually exist on this device. Signals and outcomes are stored locally. Export backups regularly.
  </p>
  </section>
  
@@ -904,21 +908,26 @@ function saveSignal(record){
 
     const tx=journalDB.transaction('signals','readwrite');
     const request=tx.objectStore('signals').add(signal);
+    let duplicate=false;
 
-    request.onsuccess=()=>resolve({saved:true,id:signal.id});
     request.onerror=event=>{
       if(request.error?.name==='ConstraintError'){
         event.preventDefault();
         event.stopPropagation();
-        resolve({saved:false,duplicate:true,id:signal.id});
-      }else{
-        reject(request.error);
+        duplicate=true;
       }
     };
 
-    tx.oncomplete=()=>renderSignalJournal();
-    tx.onerror=()=>reject(tx.error);
-    tx.onabort=()=>reject(tx.error||new Error('Journal save aborted'));
+    tx.oncomplete=()=>{
+      renderSignalJournal();
+      resolve({
+        saved:!duplicate,
+        duplicate,
+        id:signal.id
+      });
+    };
+    tx.onerror=()=>reject(tx.error||request.error||new Error('Journal transaction failed'));
+    tx.onabort=()=>reject(tx.error||request.error||new Error('Journal save aborted'));
   });
 }
 
@@ -989,8 +998,15 @@ async function renderSignalJournal(){
     const list=$('journalList');
     list.textContent='';
 
+    setJournalStatus(
+      signals.length
+        ? 'STORAGE READY · '+signals.length+' SAVED'
+        : 'STORAGE READY · 0 SAVED',
+      'ok'
+    );
+
     if(!signals.length){
-      list.textContent='No signals recorded yet.';
+      list.textContent='No qualifying BUY/SELL signals have been saved yet. WAIT conditions are not journal entries.';
       return;
     }
 
