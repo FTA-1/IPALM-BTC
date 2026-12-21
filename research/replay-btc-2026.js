@@ -16,7 +16,7 @@ const activeH=[],activeL=[],events=[];let hp=0,lp=0;
 for(let i=1;i<a.length;i++){
 while(hp<hs.length&&hs[hp].confirmedAt<i)insert(activeH,hs[hp++]);
 while(lp<ls.length&&ls[lp].confirmedAt<i)insert(activeL,ls[lp++]);
-const prior=biasPair(hs[hp-1],ls[lp-1])==="BULLISH"&&biasPair(hs[hp-2],ls[lp-2])==="BULLISH"?"BULLISH":(function(){const x=hs.slice(Math.max(0,hp-2),hp),y=ls.slice(Math.max(0,lp-2),lp);if(x.length<2||y.length<2)return "RANGE / UNCLEAR";if(x[1].type==="HH"&&y[1].type==="HL")return "BULLISH";if(x[1].type==="LH"&&y[1].type==="LL")return "BEARISH";return "RANGE / UNCLEAR";})();
+const h0=hs[hp-2],h1=hs[hp-1],l0=ls[lp-2],l1=ls[lp-1];const prior=!h0||!l0?"RANGE / UNCLEAR":h1.type==="HH"&&l1.type==="HL"?"BULLISH":h1.type==="LH"&&l1.type==="LL"?"BEARISH":"RANGE / UNCLEAR";
 const prev=a[i-1],cur=a[i];let crossedH=[],crossedL=[];
 if(cur.close>prev.close){let lo=0,hi=activeH.length;while(lo<hi){const mid=(lo+hi)>>1;if(activeH[mid].price<prev.close)lo=mid+1;else hi=mid;}while(lo<activeH.length&&activeH[lo].price<cur.close)crossedH.push(activeH.splice(lo,1)[0]);}
 if(cur.close<prev.close){let lo=0,hi=activeL.length;while(lo<hi){const mid=(lo+hi)>>1;if(activeL[mid].price<=cur.close)lo=mid+1;else hi=mid;}while(lo<activeL.length&&activeL[lo].price<=prev.close)crossedL.push(activeL.splice(lo,1)[0]);}
