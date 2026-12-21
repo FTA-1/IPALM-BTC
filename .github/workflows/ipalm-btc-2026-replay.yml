@@ -1,6 +1,13 @@
 name: IPALM BTC 2026 Historical Replay
 
 on:
+  push:
+    branches: [research-v2-btc-2026]
+    paths:
+      - "research/data/**"
+      - "research/dataset-manifest.json"
+      - "research/replay-btc-2026.js"
+      - ".github/workflows/ipalm-btc-2026-replay.yml"
   pull_request:
     branches: [main]
     paths:
