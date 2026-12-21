@@ -20,6 +20,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: ipalm-btc-2026-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   btc-2026-replay:
     runs-on: ubuntu-latest
@@ -48,6 +52,8 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin "${BRANCH_NAME}"
+          git reset --mixed "origin/${BRANCH_NAME}"
           git add research/reports/
           if git diff --cached --quiet; then
             echo "No report changes to commit."
