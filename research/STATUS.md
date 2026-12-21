@@ -43,3 +43,9 @@ No strategy performance result has been calculated yet. The dataset being upload
 - Original FVG OR OB: 243 full-filter alignments and 2 eligible signals.
 - Both variants produced the same two eligible signal records; the sample does not show one component outperforming the other.
 - Detailed component metrics are in `research/reports/btc-2026-baseline-summary.json` and `research/reports/btc-2026-component-ablation.csv`.
+
+### Exact swing / RR rejection breakdown
+- Of 241 eight-filter alignments rejected by the trade-level gate, 189 had planned RR below 2:1 (78.42%).
+- 52 had no confirmed opposing M5 target pivot (21.58%).
+- No full alignment was rejected for missing stop pivot or invalid positive risk/reward.
+- Do not lower the 2:1 requirement based on this in-sample result; any threshold change must be a separately labelled experiment.
