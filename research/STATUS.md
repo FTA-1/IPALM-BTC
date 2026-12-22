@@ -49,3 +49,15 @@ No strategy performance result has been calculated yet. The dataset being upload
 - 52 had no confirmed opposing M5 target pivot (21.58%).
 - No full alignment was rejected for missing stop pivot or invalid positive risk/reward.
 - Do not lower the 2:1 requirement based on this in-sample result; any threshold change must be a separately labelled experiment.
+
+
+## Independent event-ledger phase (22 Dec 2026)
+- [x] Event-ledger specification committed as `research/EVENT_LEDGER_SPEC.md`.
+- [ ] Implement independent FVG event and lifecycle ledger.
+- [ ] Implement independent OB event and lifecycle ledger.
+- [ ] Implement deduplicated M15 liquidity-sweep ledger.
+- [ ] Implement M5/M15 structure-break ledger.
+- [ ] Add deterministic synthetic tests and baseline-output regression checks.
+- [ ] Run the event-ledger workflow and review the generated reports.
+
+The specification fixes event creation/availability timestamps, pivot confirmation, lifecycle transitions, deduplication, and output schemas before implementation. No event-ledger performance results exist yet. The original baseline and live engine remain unchanged.
