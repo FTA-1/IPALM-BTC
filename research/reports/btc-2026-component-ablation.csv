@@ -1,0 +1,4 @@
+variant,signals,closed,wins,losses,win_rate_percent,net_R,expectancy_R
+Original FVG OR OB,2,2,2,0,100,7.378699,3.689349
+FVG only replacing combined filter 8,2,2,2,0,100,7.378699,3.689349
+OB only replacing combined filter 8,2,2,2,0,100,7.378699,3.689349

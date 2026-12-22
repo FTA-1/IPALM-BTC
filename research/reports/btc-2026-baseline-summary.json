@@ -1,0 +1,144 @@
+{
+  "dataset_id": "BTCUSDT_SPOT_M5_2026_V1",
+  "provider": "Binance Public Spot Market Data API",
+  "symbol": "BTCUSDT",
+  "market_type": "SPOT",
+  "range": {
+    "passed": true,
+    "rows": 101952,
+    "gaps": 0,
+    "dups": 0,
+    "first": "2026-01-01T00:00:00.000Z",
+    "last": "2026-12-20T23:59:59.999Z"
+  },
+  "data_audit": {
+    "passed": true,
+    "rows": 101952,
+    "gaps": 0,
+    "dups": 0,
+    "first": "2026-01-01T00:00:00.000Z",
+    "last": "2026-12-20T23:59:59.999Z"
+  },
+  "strategy": {
+    "name": "IPALM-BTC-v1 original eight-filter baseline",
+    "minimum_planned_RR": 2,
+    "rolling_history_per_timeframe": 300,
+    "pivot_left": 3,
+    "pivot_right": 3,
+    "setup_event_bars": 6,
+    "filter_1_note": "Passes after dataset audit; operational gate, not market edge.",
+    "replay_notes": [
+      "Only completed candles used.",
+      "M15/H1 aggregated from complete UTC M5 candles.",
+      "Latest-event-only structure check preserved.",
+      "FVG/OB current-window ATR logic preserved.",
+      "Historical close alignment replaces live 60-second settle delay.",
+      "Trade outcomes begin on next M5 candle; ambiguous same-candle stop/target counts as stop first.",
+      "Overlapping signals allowed.",
+      "No spread, commission, slippage or swap model."
+    ]
+  },
+  "diagnostics": {
+    "evaluated_m5_closes": 101473,
+    "ready_m5_closes": 101473,
+    "filter_pass_counts": {
+      "Data integrity": 101473,
+      "H1 bias": 59413,
+      "M15 agrees": 17698,
+      "M5 agrees": 17558,
+      "M15 directional sweep": 18310,
+      "Recent M15 structure event": 14470,
+      "Recent M5 structure event": 14305,
+      "Unmitigated same-direction M5 FVG or OB": 45431
+    },
+    "filter_fail_counts": {
+      "Data integrity": 0,
+      "H1 bias": 42060,
+      "M15 agrees": 83775,
+      "M5 agrees": 83915,
+      "M15 directional sweep": 83163,
+      "Recent M15 structure event": 87003,
+      "Recent M5 structure event": 87168,
+      "Unmitigated same-direction M5 FVG or OB": 56042
+    },
+    "filter_pass_rates": {
+      "Data integrity": 100,
+      "H1 bias": 58.5506,
+      "M15 agrees": 17.4411,
+      "M5 agrees": 17.3031,
+      "M15 directional sweep": 18.0442,
+      "Recent M15 structure event": 14.26,
+      "Recent M5 structure event": 14.0973,
+      "Unmitigated same-direction M5 FVG or OB": 44.7715
+    },
+    "single_filter_blockers": {
+      "Data integrity": 0,
+      "H1 bias": 0,
+      "M15 agrees": 981,
+      "M5 agrees": 198,
+      "M15 directional sweep": 798,
+      "Recent M15 structure event": 126,
+      "Recent M5 structure event": 371,
+      "Unmitigated same-direction M5 FVG or OB": 9
+    },
+    "alignment_counts": {
+      "8/8": 243,
+      "7/8": 2483,
+      "6/8": 7285,
+      "5/8_or_less": 91462
+    },
+    "all_eight_alignments": 243,
+    "rr_or_swing_rejections": 241,
+    "rr_rejection_reasons": {
+      "PLANNED_RR_BELOW_2": 189,
+      "NO_OPPOSING_TARGET_PIVOT": 52
+    },
+    "eligible_signals": 2,
+    "filter_8_components": {
+      "fvg_pass_evaluations": 36243,
+      "ob_pass_evaluations": 33216,
+      "both_pass_evaluations": 24028,
+      "neither_pass_evaluations": 56042,
+      "fvg_only_full_alignments": 234,
+      "ob_only_full_alignments": 194,
+      "fvg_only_eligible_signals": 2,
+      "ob_only_eligible_signals": 2
+    }
+  },
+  "performance": {
+    "signals": 2,
+    "closed_trades": 2,
+    "open_at_data_end": 0,
+    "wins": 2,
+    "losses": 0,
+    "win_rate_percent": 100,
+    "profit_factor": null,
+    "net_R": 7.378699,
+    "expectancy_R": 3.689349,
+    "max_drawdown_R": 0,
+    "average_planned_RR": 3.689349,
+    "average_bars_held": 1.5,
+    "average_MAE_R": 0.15942,
+    "average_MFE_R": 4.82411,
+    "component_ablation": {
+      "fvg_only": {
+        "signals": 2,
+        "closed": 2,
+        "wins": 2,
+        "losses": 0,
+        "win_rate_percent": 100,
+        "net_R": 7.378699,
+        "expectancy_R": 3.689349
+      },
+      "ob_only": {
+        "signals": 2,
+        "closed": 2,
+        "wins": 2,
+        "losses": 0,
+        "win_rate_percent": 100,
+        "net_R": 7.378699,
+        "expectancy_R": 3.689349
+      }
+    }
+  }
+}
