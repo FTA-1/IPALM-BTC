@@ -41,13 +41,13 @@ function getScore(){
  const activeFvgs=(gaps||[]).filter(x=>!x.invalidated&&!x.filled);
  const near=(z,p,dist)=>p>=z.low-dist&&p<=z.high+dist;
  const ob=activeObs.find(z=>near(z,price,0));
- const touches=ob?m15.filter(c=>c.time>=ob.time&&c.low<=ob.high&&c.high>=ob.low).length:0;
+ const touches=ob?m15.filter(c=>c.time>ob.time&&c.low<=ob.high&&c.high>=ob.low).length:0;
  const volAvg=m5.slice(-21,-1).reduce((a,c)=>a+c.volume,0)/Math.max(1,m5.slice(-21,-1).length);
  const volSpike=!!cur&&volAvg>0&&cur.volume>=volAvg*1.5;
  const trend=s15?.bias==='BULLISH'||s15?.bias==='BEARISH';
  const aligned=trend&&s5?.bias===s15.bias;
  const fvg=activeFvgs.find(z=>Math.min(Math.abs(price-z.low),Math.abs(price-z.high),Math.abs(price-(z.low+z.high)/2))<=100);
- const levelHeld=!!day&&m15.slice(-12).some(c=>(c.low<=day.high&&c.close<day.high)||(c.high>=day.low&&c.close>day.low));
+ const levelHeld=!!day&&m15.slice(-12).some(c=>(c.high>=day.high&&c.low<=day.high&&c.close<day.high)||(c.low<=day.low&&c.high>=day.low&&c.close>day.low));
  const items=[
   ['M15 ICT order block',2,!!ob,ob?'Price inside active M15 order block':'No active M15 OB at price'],
   ['Two or more level touches',1,touches>=2,ob?touches+' touches since OB formed':'No active OB to test'],
