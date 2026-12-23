@@ -114,7 +114,7 @@ function render(){
  $('v3ScoreValue').textContent=q.score.toFixed(1)+'/10';
  $('v3ScoreValue').className=q.eligible?'ok':'warn';
  $('v3ScoreRaw').textContent=q.raw+'/11 raw points · normalized × 10/11';
- $('v3Session').textContent=q.sess.name+' · SAST '+(q.sess.active?'ACTIVE':'CLOSED');
+ $('v3Session').textContent=q.sess.name+' · SAST 11:00–16:00 / 15:30–18:30';
  $('v3Atr').textContent=q.atr5===null?'WAIT':money(q.atr5);
  $('v3Gate').textContent=q.eligible?'SCORE PASSED · MANUAL GATES REQUIRED':'WATCH ONLY · SCORE BELOW 8';
  $('v3Gate').className='pill '+(q.eligible?'ok':'warn');
