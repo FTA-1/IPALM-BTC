@@ -85,7 +85,7 @@ hr{border:0;border-top:1px solid var(--line);margin:10px 0}
  </section>
 
 <section class="card">
- <div class="row"><b>2 · IPALM Multi-Timeframe Setup Engine</b><span class="pill warn" id="setupStatus">Not ready</span></div>
+ <div class="row"><b>Legacy v1 · Multi-Timeframe Filter (reference only)</b><span class="pill warn" id="setupStatus">Not ready</span></div>
  <div class="grid" style="margin-top:9px">
   <div class="metric"><span class="small">H1 context</span><b id="setupH1">—</b></div>
   <div class="metric"><span class="small">M15 setup</span><b id="setupM15">—</b></div>
@@ -1144,48 +1144,49 @@ async function processLiveSignal(setup,structures,integrity){
     pendingSignalTime=latest.time;
     pendingSignalSince=Date.now();
   }
-  if(!setup?.allPass){
-    if(Date.now()-pendingSignalSince<60000){
-      renderLiveSignal('WAIT','WAIT',null,'M5 candle closed. Allowing up to 60 seconds for M15/H1 updates and setup conditions to settle.');
-      return;
-    }
+  const playbook=window.IPALM_V3_score?window.IPALM_V3_score():null;
+  const reason=!playbook?'Playbook engine not ready':
+    !playbook.eligible?'Normalized score below 8/10':
+    !playbook.sess.active?'Outside the London / New York peak sessions':
+    !(playbook.atr5>=45)?'M5 ATR(14) below the $45 playbook minimum':
+    !playbook.aligned?'M15 and M5 are not aligned':
+    !playbook.ob?'No active M15 order block at current price':
+    !['MARUBOZU','PIN BAR'].includes(playbook.pattern)?'No qualifying M5 Marubozu / Pin Bar':
+    !playbook.patternDirection||playbook.patternDirection!==playbook.trend?'M5 candle direction does not confirm M15 trend':null;
+  if(reason){
     lastEvaluatedM5Time=latest.time;
-    renderLiveSignal('WAIT','WAIT',null,'No complete eight-filter setup confirmed within the 60-second settling window.');
+    renderLiveSignal('WAIT','WAIT',null,reason+'. No v3 journal signal created.');
     return;
   }
-  const direction=setup.direction;
-  const levels=calculateSignalLevels(direction,structures['5m'],candles);
-  if(!levels){
-    lastEvaluatedM5Time=latest.time;
-    renderLiveSignal('WAIT','WAIT',null,'Setup aligned, but confirmed M5 swing stop/target levels or minimum 2:1 planned reward:risk were unavailable.');
-    return;
-  }
-  const side=direction==='BULLISH'?'BUY':'SELL';
+  const direction=playbook.trend,side=direction==='BULLISH'?'BUY':'SELL';
+  const entry=latest.close,stopLoss=direction==='BULLISH'?entry-200:entry+200;
+  const takeProfit=direction==='BULLISH'?entry+400:entry-400;
+  const levels={entry,stopLoss,takeProfit,rr:2,candleTime:latest.time,candleCloseTime:latest.closeTime};
   const record={
-    id:'IPALM-BTC-v1-'+side+'-'+latest.time,
-    strategyVersion:'IPALM-BTC-v1',
+    id:'IPALM-BTC-v3-'+side+'-'+latest.time,
+    strategyVersion:'BTCUSD-PLAYBOOK-v3.0',
     symbol:'BINANCE:BTCUSDT',
     timeframe:'5m',
     direction:side,
-    entry:levels.entry,
-    stopLoss:levels.stopLoss,
-    takeProfit:levels.takeProfit,
-    plannedRR:levels.rr,
-    candleTime:levels.candleTime,
-    candleCloseTime:levels.candleCloseTime,
-    stopPivotTime:levels.stopPivotTime,
-    targetPivotTime:levels.targetPivotTime,
-    targetType:'NEAREST_CONFIRMED_OPPOSING_SWING_PROXY',
+    entry,stopLoss,takeProfit,plannedRR:2,
+    stopDistance:200,targetDistance:400,
+    confluenceScore:Number(playbook.score.toFixed(3)),
+    rawConfluencePoints:playbook.raw,
+    pattern:playbook.pattern,
+    session:playbook.sess.name,
+    candleTime:latest.time,
+    candleCloseTime:latest.closeTime,
+    targetType:'FIXED_PLAYBOOK_400_USD_PRICE_DISTANCE',
     outcome:'PENDING'
   };
   signalEvaluationInFlight=true;
-  renderLiveSignal(side,side,levels,'Qualifying M5 close. Saving unique signal to the local journal.');
+  renderLiveSignal(side,side,levels,'Playbook v3 score '+playbook.score.toFixed(1)+'/10. Saving technical signal; verify Exness spread, news and execution manually.');
   try{
     const result=await saveSignal(record);
     lastEvaluatedM5Time=latest.time;
     renderLiveSignal(side,side,levels,result.duplicate
       ?'This signal ID already exists; no duplicate record was added.'
-      :'Signal saved locally. Confirm prices and risk on your broker chart before any manual decision.');
+      :'Playbook v3 signal saved locally. Confirm Exness spread ≤$0.15, news window, broker price, free margin and all order levels manually before any decision.');
   }catch(error){
     renderLiveSignal('SAVE ERROR','WAIT',null,'Signal save failed: '+(error?.message||'unknown storage error')+'. It will retry.');
   }finally{
