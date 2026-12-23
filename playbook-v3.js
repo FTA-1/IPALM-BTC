@@ -34,7 +34,9 @@ function getScore(){
  const m5=V.closed('5m'),m15=V.closed('15m'),h1=V.closed('1h'),cur=latest(m5),prior=m5.at(-2);
  const s15=V.structure('15m'),s5=V.structure('5m'),obs=V.orderBlocks('15m'),gaps=V.fvgs('15m');
  const day=V.previousDay(),asia=asiaRange(),sess=sessionState();
- const price=cur?.close,atr5=V.atr(m5),pattern=candlePattern(cur,prior);\n const upper=cur?cur.high-Math.max(cur.open,cur.close):0,lower=cur?Math.min(cur.open,cur.close)-cur.low:0;\n const patternDirection=pattern==='MARUBOZU'?(cur.close>=cur.open?'BULLISH':'BEARISH'):pattern==='PIN BAR'?(lower>upper?'BULLISH':'BEARISH'):null;
+ const price=cur?.close,atr5=V.atr(m5),pattern=candlePattern(cur,prior);
+ const upper=cur?cur.high-Math.max(cur.open,cur.close):0,lower=cur?Math.min(cur.open,cur.close)-cur.low:0;
+ const patternDirection=pattern==='MARUBOZU'?(cur.close>=cur.open?'BULLISH':'BEARISH'):pattern==='PIN BAR'?(lower>upper?'BULLISH':'BEARISH'):null;
  const activeObs=(obs||[]).filter(x=>!x.invalidated&&!x.mitigated);
  const activeFvgs=(gaps||[]).filter(x=>!x.invalidated&&!x.filled);
  const near=(z,p,dist)=>p>=z.low-dist&&p<=z.high+dist;
@@ -123,7 +125,8 @@ function render(){
  $('v3Patterns').textContent=q.pattern+' · M15 trend '+q.trend+' · M15/M5 '+(q.aligned?'ALIGNED':'NOT ALIGNED');
  $('v3Risk').textContent='Reference only: 0.01 BTC × $200 SL = $2.00 gross risk; $400 TP = $4.00 gross reward. Actual broker costs/execution may differ.';
 }
-window.drawPlaybookOverlay=drawOverlay;\nwindow.IPALM_V3_score=getScore;
+window.drawPlaybookOverlay=drawOverlay;
+window.IPALM_V3_score=getScore;
 window.IPALM_V3_render=render;
 setInterval(()=>{try{render()}catch(e){console.error('Playbook dashboard',e)}},3000);
 render();
