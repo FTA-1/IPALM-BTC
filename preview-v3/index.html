@@ -380,7 +380,7 @@ async function fetchPublicKlines(interval,limit){
   let lastError=null;
   for(const url of urls){
     try{
-      const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
+      const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6000);
       try{
         const response=await fetch(url,{cache:'no-store',signal:controller.signal});
         if(!response.ok)throw new Error(`HTTP ${response.status}`);
@@ -435,6 +435,7 @@ function handleMessage(raw){
     if(price===null||pct===null||high===null||low===null)return;
     S.price=price;S.pct=pct;S.high=high;S.low=low;S.vol=vol||0;
     S.tickerAt=receivedAt;
+    setPill('connection','CONNECTED · LIVE TICKER','ok');
     renderPrice();
     return;
   }
@@ -470,7 +471,7 @@ function connect(){
     if(S.ws!==socket)return;
     S.socketOpenedAt=Date.now();
     S.socketAt=Date.now();
-    setPill('connection','CONNECTED','ok');
+    setPill('connection','SOCKET OPEN · WAITING FOR DATA','warn');
   };
   socket.onmessage=event=>{
     if(S.ws===socket)handleMessage(event.data);
@@ -514,6 +515,7 @@ function drawChart(){
   const latest=arr.at(-1);
   $('candleState').textContent=latest?(latest.closed?'Latest candle CLOSED':'Current candle forming'):'Waiting for candles';
 }
+window.IPALM_redrawChart=drawChart;
 
 function atr(candles,period=14){
   if(candles.length<period+1)return null;
@@ -1194,24 +1196,28 @@ async function processLiveSignal(setup,structures,integrity){
     return;
   }
   const direction=playbook.trend,side=direction==='BULLISH'?'BUY':'SELL';
-  const entry=latest.close,stopLoss=direction==='BULLISH'?entry-200:entry+200;
-  const takeProfit=direction==='BULLISH'?entry+400:entry-400;
-  const levels={entry,stopLoss,takeProfit,rr:2,candleTime:latest.time,candleCloseTime:latest.closeTime};
+  const levels=calculateSignalLevels(direction,structures['5m'],candles);
+  if(!levels){
+    lastEvaluatedM5Time=latest.time;
+    renderLiveSignal('WAIT','WAIT',null,'No confirmed swing-based stop and target currently provide at least 2:1 reward-to-risk. No journal signal created.');
+    return;
+  }
+  const {entry,stopLoss,takeProfit,rr}=levels;
   const record={
     id:'IPALM-BTC-v3-'+side+'-'+latest.time,
     strategyVersion:'BTCUSD-PLAYBOOK-v3.0',
     symbol:'BINANCE:BTCUSDT',
     timeframe:'5m',
     direction:side,
-    entry,stopLoss,takeProfit,plannedRR:2,
-    stopDistance:200,targetDistance:400,
+    entry,stopLoss,takeProfit,plannedRR:rr,
+    stopDistance:Math.abs(entry-stopLoss),targetDistance:Math.abs(takeProfit-entry),
     confluenceScore:Number(playbook.score.toFixed(3)),
     rawConfluencePoints:playbook.raw,
     pattern:playbook.pattern,
     session:playbook.sess.name,
     candleTime:latest.time,
     candleCloseTime:latest.closeTime,
-    targetType:'FIXED_PLAYBOOK_400_USD_PRICE_DISTANCE',
+    targetType:'CONFIRMED_SWING_LEVELS_MIN_2R',
     outcome:'PENDING'
   };
   signalEvaluationInFlight=true;
