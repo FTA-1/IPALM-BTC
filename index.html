@@ -228,7 +228,10 @@ hr{border:0;border-top:1px solid var(--line);margin:10px 0}
   <div class="metric"><span class="small">Average planned R:R</span><b id="researchAvgRR">—</b></div>
   <div class="metric"><span class="small">Modelled expectancy</span><b id="researchExpectancy">—</b></div>
   <div class="metric"><span class="small">Modelled profit factor</span><b id="researchPF">—</b></div>
+  <div class="metric"><span class="small">Max winning streak</span><b id="researchWinningStreak">0</b></div>
   <div class="metric"><span class="small">Max losing streak</span><b id="researchLosingStreak">0</b></div>
+  <div class="metric"><span class="small">Modelled 50% drawdown risk</span><b id="researchRiskRuin">—</b></div>
+  <div class="metric"><span class="small">Best tagged setup · net R</span><b id="researchBestSetup">—</b></div>
  </div>
  <hr>
  <div class="section-title">RECORD A COMPLETED SIGNAL OUTCOME</div>
@@ -1215,7 +1218,9 @@ async function processLiveSignal(setup,structures,integrity){
     entry:levels.entry,stopLoss:levels.stopLoss,takeProfit:levels.takeProfit,
     plannedRR:levels.rr,stopDistance,targetDistance,
     confluenceScore:Number(playbook.score.toFixed(3)),
-    rawConfluencePoints:playbook.raw,pattern:playbook.pattern,session:playbook.sess.name,
+    rawConfluencePoints:playbook.raw,pattern:playbook.pattern,
+    setupType:'M15_OB_'+String(playbook.pattern||'UNCLASSIFIED').replace(/[^A-Z0-9_]+/gi,'_'),
+    session:playbook.sess.name,
     candleTime:levels.candleTime,candleCloseTime:levels.candleCloseTime,
     stopPivotTime:levels.stopPivotTime,
     targetType:'STRUCTURAL_STOP_MINIMUM_2R_TARGET',outcome:'PENDING'
