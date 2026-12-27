@@ -73,10 +73,14 @@ function evalBar(c5,c15,c1h){
  const level=hi!==null&&today.slice(-12).some(x=>(x.high>=hi&&x.close<hi)||(x.low<=lo&&x.close>lo));
  const mins=zone=>{const p=new Intl.DateTimeFormat('en-GB',{timeZone:zone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(d);return Number(p.find(x=>x.type==='hour').value)*60+Number(p.find(x=>x.type==='minute').value);};
  const session=(mins('Europe/London')>=540&&mins('Europe/London')<840)||(mins('America/New_York')>=510&&mins('America/New_York')<690);
- const atr5=atr(c5,14);
+ const atr5=atr(c5,14),recentSweep=x15.liquidity.sweeps.some(x=>x.sweep&&x.sweep.time>=c15.at(-1).time-6*900000&&x.side===(b15==='BULLISH'?'LOW':'HIGH'));
+ const recentM15Event=x15.structure.latestEvent?.direction===b15&&x15.structure.latestEvent.index>=c15.length-6;
+ const recentM5Event=x5.structure.latestEvent?.direction===b15&&x5.structure.latestEvent.index>=c5.length-6;
+ const m5Zone=x5.orderBlocks.some(z=>z.active&&z.direction===b15&&price>=z.low&&price<=z.high)||x5.fvgs.some(z=>!z.invalidated&&!z.filled&&z.direction===b15&&price>=z.low&&price<=z.high);
  const checks=[['M15 displacement+BOS OB',2,!!ob],['OB retests',1,touches],['M5 volume',1,vol],['M5 Pin Bar / Marubozu',2,!!pattern],['M15 structure',1,b15==='BULLISH'||b15==='BEARISH'],['MTF alignment',1,align],['M15 directional FVG',1,!!fvg],['Peak session',1,session],['PDH/PDL rejection',1,level]];
+ const hardChecks=[['H1 directional agreement',h1Aligned],['M15 liquidity sweep',recentSweep],['Recent M15 BOS / CHoCH',recentM15Event],['Recent M5 BOS / CHoCH',recentM5Event],['M5 same-direction FVG / OB',m5Zone],['M5 ATR minimum',atr5!==null&&atr5>=45],['London / NY session',session]];
  const raw=checks.reduce((n,x)=>n+(x[2]?x[1]:0),0);
- return{checks,score:raw*10/11,align,h1Aligned,pattern:patternName,patternDirection,b15,atr:atr5,ob,fvg,session,chartPatterns:x15.chartPatterns};
+ return{checks,hardChecks,score:raw*10/11,align,h1Aligned,pattern:patternName,patternDirection,b15,atr:atr5,ob,fvg,session,allHardGates:hardChecks.every(x=>x[1]),chartPatterns:x15.chartPatterns};
 }
 $('wsReplay').onclick=async()=>{
  if(!V){$('wsFilters').textContent='Data bridge unavailable.';return;}
