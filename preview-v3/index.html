@@ -49,7 +49,7 @@ hr{border:0;border-top:1px solid var(--line);margin:10px 0}
 
 <section class="card">
  <div class="row"><b>Market candles</b><select id="tf"><option value="5m">M5</option><option value="15m">M15</option><option value="1h">H1</option></select></div>
- <div style="height:9px"></div><div class="chart-controls"><button id="chartZoomOut" type="button" aria-label="Zoom out">−</button><button id="chartZoomIn" type="button" aria-label="Zoom in">+</button><button id="chartReset" type="button">Reset view</button><button id="chartLive" type="button">LIVE FOLLOW · ON</button></div><canvas id="chart" width="900" height="520"></canvas><div class="chart-hint">Drag to pan · pinch with two fingers to zoom · use + / − · LIVE FOLLOW returns to the newest candle.</div>
+ <div style="height:9px"></div><div class="chart-controls"><button id="chartZoomOut" type="button" aria-label="Zoom out">−</button><button id="chartZoomIn" type="button" aria-label="Zoom in">+</button><button id="chartReset" type="button">Reset view</button><button id="chartLive" type="button">LIVE FOLLOW · ON</button></div><canvas id="chart" width="760" height="520"></canvas><div class="chart-hint">Drag to pan · pinch with two fingers to zoom · use + / − · LIVE FOLLOW returns to the newest candle.</div>
  <div class="chart-legend">
   <span class="legend-item"><i class="legend-zone" style="color:#f5bd55;background:#f5bd55"></i>Order block</span>
   <span class="legend-item"><i class="legend-zone" style="color:#70aaff;background:#70aaff"></i>Fair value gap</span>
@@ -1327,6 +1327,7 @@ function renderAll(){
   renderMetrics();
 }
 $('tf').addEventListener('change',async()=>{
+  chartView.userAdjusted=false;chartView.priceShift=0;setChartFollow(true);
   const interval=tf();
   if((S.candles[interval]||[]).length<CONFIG.minCandles){
     $('candleState').textContent='Loading '+interval.toUpperCase()+' candle history…';
