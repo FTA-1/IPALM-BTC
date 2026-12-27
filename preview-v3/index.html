@@ -513,7 +513,8 @@ function drawChart(){
     ctx.fillStyle='#9aabc1';ctx.font='14px system-ui';ctx.fillText('Loading candles...',20,30);
     $('candleCount').textContent='Candles: 0';return;
   }
-  const data=arr.slice(-70),lastPrice=data.at(-1).close;
+  const barsToShow=Math.max(20,Math.min(250,Number(window.IPALM_WORKSPACE_CONFIG?.bars)||70));
+  const data=arr.slice(-barsToShow),lastPrice=data.at(-1).close;
   const volatility=atr(closedCandles(tf()))||0;
   const nearby=Math.max(volatility*2.5,lastPrice*.0015),references=[];
   const chartIntervals=[...new Set([tf(),'15m'])];
@@ -1370,6 +1371,7 @@ document.addEventListener('visibilitychange',()=>{
   setInterval(()=>{renderAll();},2000);
 })();
 window.IPALM_V3={
+ candles:(interval)=>closedCandles(interval),
  tf:()=>tf(),
  closed:(interval)=>closedCandles(interval),
  structure:(interval)=>analyseStructure(interval),
@@ -2211,5 +2213,6 @@ window.IPALM_V3={
 </script>
 <script src="./playbook-v3.js"></script>
 <script src="./research-analytics.js"></script>
+<script src="./workspace-v1.js"></script>
 </body>
 </html>
