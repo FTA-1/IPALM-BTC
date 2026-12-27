@@ -493,6 +493,8 @@ function drawChart(){
   if(window.drawPlaybookOverlay)window.drawPlaybookOverlay({ctx,data,width,height,low,high,y});
   ctx.fillStyle='#9aabc1';ctx.font='12px system-ui';ctx.fillText('$'+fmt(high),8,13);ctx.fillText('$'+fmt(low),8,height-5);
   $('candleCount').textContent='Candles: '+arr.length;
+  const latest=arr.at(-1);
+  $('candleState').textContent=latest?(latest.closed?'Latest candle CLOSED':'Current candle forming'):'Waiting for candles';
 }
 
 function atr(candles,period=14){
@@ -1225,9 +1227,13 @@ function renderAll(){
   });
   renderMetrics();
 }
-$('tf').addEventListener('change',()=>{
-  drawChart();
-  renderAll();
+$('tf').addEventListener('change',async()=>{
+  const interval=tf();
+  if((S.candles[interval]||[]).length<CONFIG.minCandles){
+    $('candleState').textContent='Loading '+interval.toUpperCase()+' candle history…';
+    try{await fetchHistory(interval);drawChart();renderAll();}
+    catch(error){$('candleState').textContent='Could not load '+interval.toUpperCase()+': '+(error?.message||'network error');}
+  }else{drawChart();renderAll();}
 });
 $('reconnect').addEventListener('click',()=>{
   connect();
@@ -1247,9 +1253,8 @@ document.addEventListener('visibilitychange',()=>{
 });
 
 (async function start(){
-  await initSignalJournal();
-  await reloadAllHistory();
   connect();
+  await Promise.all([initSignalJournal(),reloadAllHistory()]);
   renderAll();
   setInterval(()=>{
     renderAll();
