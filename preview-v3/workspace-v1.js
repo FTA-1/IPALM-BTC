@@ -26,7 +26,7 @@ $('wsCalc').onclick=()=>{
  const buy=e>s,valid=[bal,pct,e,s,t,ts,tv,min,step].every(Number.isFinite)&&bal>0&&pct>0&&pct<=3&&e>0&&s>0&&t>0&&ts>0&&tv>0&&min>0&&step>0&&(buy?t>e&&s<e:t<e&&s>e);
  if(!valid){['wsCash','wsLots','wsLoss','wsRR'].forEach(id=>$(id).textContent='—');$('wsRiskMsg').textContent='Enter valid directional prices and broker-verified tick size + tick value. Missing contract data is never guessed.';return;}
  const budget=bal*pct/100,perLot=Math.abs(e-s)/ts*tv,raw=budget/perLot;
- let lots=Math.floor((raw+1e-10)/step)*step;if(Number.isFinite(max)&&max>0)lots=Math.min(lots,max);lots=Number(lots.toFixed(8));
+ let lots=Math.floor((Math.min(raw,Number.isFinite(max)&&max>0?max:raw)+1e-10)/step)*step;lots=Number(lots.toFixed(8));
  const rr=Math.abs(t-e)/Math.abs(e-s),loss=lots*perLot;
  $('wsCash').textContent='$'+fmt(budget);$('wsLots').textContent=lots>=min?String(lots)+' lots':'BELOW MINIMUM';$('wsLoss').textContent=lots>=min?'$'+fmt(loss):'Min lot exceeds budget';$('wsRR').textContent=rr.toFixed(2)+':1';
  $('wsRiskMsg').textContent=lots<min?'No valid size: minimum volume exceeds risk budget. Never round up.':loss>budget+.005?'Warning: risk exceeds budget; recheck volume constraints.':'Estimated stop risk from entered broker tick value. Excludes spread, fees, slippage, currency conversion and margin. Confirm in Exness.';
