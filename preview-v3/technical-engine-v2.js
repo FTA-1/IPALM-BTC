@@ -134,13 +134,14 @@ function liquidityPools(interval){
    const group=[src[i]];for(let j=i+1;j<src.length;j++)if(Math.abs(src[j].price-src[i].price)<=tol){group.push(src[j]);used.add(j);}
    if(group.length<2)continue;
    const level=group.reduce((a,x)=>a+x.price,0)/group.length,from=Math.max(...group.map(x=>x.confirmedAt||x.index));
-   let swept=null;
+   let swept=null,broken=false;
    for(let k=from+1;k<bars.length;k++){
-    const b=bars[k],hit=side==='HIGH'?b.high>level&&b.close<level:b.low<level&&b.close>level;
-    if(hit){swept={time:b.time,index:k,price:side==='HIGH'?b.high:b.low};break;}
-    if(side==='HIGH'?b.close>level:b.close<level)break;
+    const b=bars[k],wickTaken=side==='HIGH'?b.high>level:b.low<level;
+    const rejection=side==='HIGH'?b.close<level:b.close>level;
+    if(wickTaken&&rejection){swept={time:b.time,index:k,price:side==='HIGH'?b.high:b.low,broken:false};break;}
+    if(side==='HIGH'?b.close>level:b.close<level){broken=true;swept={time:b.time,index:k,price:level,broken:true};break;}
    }
-   const pool={side,level,count:group.length,time:group[0].time,fromIndex:from,swept:!!swept,sweep:swept};
+   const pool={side,level,count:group.length,time:group[0].time,fromIndex:from,swept:!!swept,broken,sweep:swept};
    if(swept)sweeps.push(pool);else pools.push(pool);
   }
  }
