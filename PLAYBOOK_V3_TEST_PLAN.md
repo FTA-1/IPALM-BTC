@@ -4,7 +4,7 @@
 - Strategy reference: BTCUSD Scalping Playbook v3.0, dated 2026-12-22.
 - Primary analysis timeframe: M15.
 - Entry confirmation timeframe: M5, using closed candles only.
-- Market feed: Binance Spot BTCUSDT reference data; it is not Exness BTCUSD execution data.
+- Market feed: Binance USDⓈ-M Futures BTCUSDT perpetual reference data; it is not Exness BTCUSD execution data.
 - No broker login, private account data, order placement, or automated execution.
 
 ## Normalized confluence score
