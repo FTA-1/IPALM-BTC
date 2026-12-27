@@ -28,6 +28,9 @@ jobs:
           node --check preview-v3/research-analytics.js
           node --check preview-v3/workspace-v1.js
           node --check preview-v3/archive-loader.js
+          node --check preview-v3/technical-engine-v2.js
+          node --check .github/scripts/test_technical_engine.cjs
+          node .github/scripts/test_technical_engine.cjs
 
       - name: Extract and check dashboard JavaScript
         run: |
@@ -43,11 +46,15 @@ jobs:
           const required=[
             'id="chart"','id="playbookV3"','id="v3ScoreValue"',
             'id="health5m"','id="health15m"','id="health1h"',
+            'setupType:\'M15_OB_\'','BINANCE BTCUSDT PERPETUAL','refreshBinanceContractFilters','riskPct<=3','rr<2',
             'window.IPALM_V3=','window.IPALM_redrawChart=drawChart','H1 direction does not agree with M15 trend',
-            'src="./playbook-v3.js?v=20261227-1"','src="./research-analytics.js?v=20261227-1"','src="./workspace-v1.js?v=20261227-2"','src="./archive-loader.js?v=20261227-2"'
+            'src="./playbook-v3.js?v=20261227-1"','src="./research-analytics.js?v=20261227-1"','src="./workspace-v1.js?v=20261227-2"','src="./archive-loader.js?v=20261227-3"','src="./technical-engine-v2.js?v=20261227-3"'
           ];
           for(const item of required) if(!html.includes(item)) throw new Error('Missing integration: '+item);
           if(!playbook.includes('window.drawPlaybookOverlay=drawOverlay')) throw new Error('Chart overlay hook missing');
+          const technical=fs.readFileSync('preview-v3/technical-engine-v2.js','utf8');
+          if(!technical.includes('CHoCH')||!technical.includes('fullyMitigated')||!technical.includes('liquidityPools')) throw new Error('Technical engine integration missing');
+          if((html.match(/<\\/html>/g)||[]).length!==1) throw new Error('Malformed duplicate HTML document tail');
           if(!playbook.includes('touchCount')) throw new Error('Order-block retest scoring missing');
           if(playbook.includes('0.01 BTC × $200')) throw new Error('Unsafe assumed broker-risk text remains');
           console.log('Dashboard integration checks passed.');
