@@ -278,6 +278,27 @@ window.drawPlaybookOverlay=function(o){
   ctx.beginPath();ctx.arc(xx,yy,4,0,Math.PI*2);ctx.fill();ctx.font='bold 9px system-ui';
   ctx.fillText(p.side==='HIGH'?'BSL TAKEN':'SSL TAKEN',Math.min(width-90,xx+4),Math.max(10,yy-7));ctx.restore();
  });
+ const markTaken=(time,price,label,color)=>{
+  if(!visible(time)||price<low||price>high)return;const xx=x(time),yy=y(price);
+  ctx.save();ctx.fillStyle=color;ctx.beginPath();ctx.arc(xx,yy,4,0,Math.PI*2);ctx.fill();
+  ctx.font='bold 9px system-ui';ctx.fillText(label,Math.max(3,Math.min(width-95,xx+4)),Math.max(10,yy-8));ctx.restore();
+ };
+ const m5=V.closed('5m'),day=V.previousDay();
+ if(day){
+  const dayEnd=day.time+86400000;
+  const ph=m5.find(b=>b.time>=dayEnd&&b.high>day.high),pl=m5.find(b=>b.time>=dayEnd&&b.low<day.low);
+  if(ph)markTaken(ph.time,ph.high,'PDH TAKEN','#ffbd59');
+  if(pl)markTaken(pl.time,pl.low,'PDL TAKEN','#ffbd59');
+ }
+ if(m5.length){
+  const d0=new Date(m5.at(-1).time),start=Date.UTC(d0.getUTCFullYear(),d0.getUTCMonth(),d0.getUTCDate()),asia=m5.filter(b=>b.time>=start&&b.time<start+8*3600000);
+  if(asia.length>=90){
+   const ah=Math.max(...asia.map(b=>b.high)),al=Math.min(...asia.map(b=>b.low));
+   const ahit=m5.find(b=>b.time>=start+8*3600000&&b.high>ah),alit=m5.find(b=>b.time>=start+8*3600000&&b.low<al);
+   if(ahit)markTaken(ahit.time,ahit.high,'ASIA HIGH TAKEN','#70aaff');
+   if(alit)markTaken(alit.time,alit.low,'ASIA LOW TAKEN','#70aaff');
+  }
+ }
  // Mark BOS / CHoCH at the confirmed break candle.
  (s?.events||[]).filter(e=>visible(e.time)).slice(-5).forEach(e=>{
   const xx=x(e.time),yy=y(e.price);if(yy<0||yy>height)return;
