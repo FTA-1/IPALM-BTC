@@ -50,7 +50,7 @@ jobs:
             'id="health5m"','id="health15m"','id="health1h"',
             'setupType:\'M15_OB_\'',
             'window.IPALM_V3=','window.IPALM_redrawChart=drawChart','H1 direction does not agree with M15 trend',
-            'src="./playbook-v3.js?v=20261227-6"','src="./research-analytics.js?v=20261227-4"','src="./workspace-v1.js?v=20261227-7"','src="./archive-loader.js?v=20261227-3"','src="./technical-engine-v2.js?v=20261227-7"'
+            'src="./playbook-v3.js?v=20261227-6"','src="./research-analytics.js?v=20261227-4"','src="./workspace-v1.js?v=20261227-8"','src="./archive-loader.js?v=20261227-3"','src="./technical-engine-v2.js?v=20261227-7"'
           ];
           for(const item of required) if(!html.includes(item)) throw new Error('Missing integration: '+item);
           if(!playbook.includes('window.drawPlaybookOverlay=drawOverlay')) throw new Error('Chart overlay hook missing');
