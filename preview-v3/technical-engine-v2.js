@@ -80,6 +80,17 @@ function candlePatterns(bars){
  if(Math.abs(c.low-p.low)<=tol&&bullish(c)&&bearish(p))add('TWEEZER BOTTOM','BULLISH');
  if(r>0&&b/r<=.42&&lower>upper&&lower>=r*.45)add('BULLISH PIN BAR','BULLISH');
  if(r>0&&b/r<=.42&&upper>lower&&upper>=r*.45)add('BEARISH PIN BAR','BEARISH');
+ if(r>0&&b/r<=.3&&upper>=r*.25&&lower>=r*.25)add('SPINNING TOP',null);
+ const midpoint=(p.open+p.close)/2;
+ if(bearish(p)&&bullish(c)&&c.open<p.low&&c.close>midpoint&&c.close<p.open)add('PIERCING LINE','BULLISH');
+ if(bullish(p)&&bearish(c)&&c.open>p.high&&c.close<midpoint&&c.close>p.open)add('DARK CLOUD COVER','BEARISH');
+ if(bearish(p)&&bullish(c)&&c.open>p.close&&c.close<p.open)add('BULLISH HARAMI','BULLISH');
+ if(bullish(p)&&bearish(c)&&c.open<p.open&&c.close>p.close)add('BEARISH HARAMI','BEARISH');
+ if(bars.length>=3){
+  const a=bars[n-3],m=bars[n-2];
+  if(bullish(a)&&bullish(m)&&bullish(c)&&m.close>a.close&&c.close>m.close&&m.open>=Math.min(a.open,a.close)&&m.open<=Math.max(a.open,a.close)&&c.open>=Math.min(m.open,m.close)&&c.open<=Math.max(m.open,m.close))add('THREE WHITE SOLDIERS','BULLISH');
+  if(bearish(a)&&bearish(m)&&bearish(c)&&m.close<a.close&&c.close<m.close&&m.open>=Math.min(a.open,a.close)&&m.open<=Math.max(a.open,a.close)&&c.open>=Math.min(m.open,m.close)&&c.open<=Math.max(m.open,m.close))add('THREE BLACK CROWS','BEARISH');
+ }
  return out;
 }
 function chartPatterns(structure,bars){
@@ -120,8 +131,20 @@ function chartPatterns(structure,bars){
   if(hFlat&&risingL)add('ASCENDING TRIANGLE','BULLISH',Math.max(...h3.map(x=>x.price)),h3,latestBar.close>Math.max(...h3.map(x=>x.price)));
   if(lFlat&&fallingH)add('DESCENDING TRIANGLE','BEARISH',Math.min(...l3.map(x=>x.price)),l3,latestBar.close<Math.min(...l3.map(x=>x.price)));
   if(risingL&&fallingH)add('SYMMETRICAL TRIANGLE','NEUTRAL',null,[...h3,...l3],false);
+  const span=Math.max(1,h3[2].index-h3[0].index),hslope=(h3[2].price-h3[0].price)/span,lslope=(l3[2].price-l3[0].price)/span;
+  const parallel=Math.abs(hslope-lslope)*span<=tol*2;
+  if(hslope>0&&lslope>0&&parallel)add('RISING CHANNEL','BULLISH',null,[...h3,...l3],false);
+  if(hslope<0&&lslope<0&&parallel)add('FALLING CHANNEL','BEARISH',null,[...h3,...l3],false);
+  if(hslope>0&&lslope>hslope+tol/span)add('RISING WEDGE','BEARISH',null,[...h3,...l3],false);
+  if(hslope<0&&lslope<hslope-tol/span)add('FALLING WEDGE','BULLISH',null,[...h3,...l3],false);
  }
- return out.slice(-6);
+ if(bars.length>=20){
+  const impulse=bars.slice(-15,-5),flag=bars.slice(-5),start=impulse[0]?.close,end=impulse.at(-1)?.close;
+  const move=end-start,flagMove=flag.at(-1).close-flag[0].close,volatility=vol||0;
+  if(volatility&&move>2*volatility&&flagMove<0&&Math.abs(flagMove)<Math.abs(move)*.5)add('BULL FLAG','BULLISH',Math.max(...flag.map(x=>x.high)),[],latestBar.close>Math.max(...flag.map(x=>x.high)));
+  if(volatility&&move< -2*volatility&&flagMove>0&&Math.abs(flagMove)<Math.abs(move)*.5)add('BEAR FLAG','BEARISH',Math.min(...flag.map(x=>x.low)),[],latestBar.close<Math.min(...flag.map(x=>x.low)));
+ }
+ return out.slice(-10);
 }
 function liquidityPools(interval,barsOverride,structureOverride){
  const bars=barsOverride||V.closed(interval),s=structureOverride||V.structure(interval),vol=atr(bars)||0;
