@@ -2,7 +2,7 @@
 
 ## Market selection
 - All live chart, ticker, kline and technical-analysis data in preview-v3 use Binance USDⓈ-M BTCUSDT perpetual.
-- REST endpoint: fapi.binance.com/fapi/v1; live stream: fstream.binance.com.
+- REST endpoint: fapi.binance.com/fapi/v1; live stream: fstream.binance.com/market/stream.
 - Spot endpoints and Spot fallback have been removed from preview-v3. If Futures access fails, data integrity blocks the setup rather than silently switching markets.
 - Public reference data only. No API keys, private account connection or order execution.
 
