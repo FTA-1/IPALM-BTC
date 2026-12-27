@@ -4,6 +4,7 @@ on:
     paths:
       - "preview-v3/**"
       - ".github/workflows/workspace-check.yml"
+      - ".github/scripts/test_technical_engine.cjs"
   workflow_dispatch:
 jobs:
   syntax:
