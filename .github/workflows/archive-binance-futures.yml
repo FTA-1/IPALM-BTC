@@ -1,5 +1,10 @@
 name: Archive Binance USD-M Futures BTCUSDT M5 history
 on:
+  push:
+    branches: [playbook-v3-dashboard]
+    paths:
+      - '.github/workflows/archive-binance-futures.yml'
+      - '.github/scripts/archive_binance_futures_btc.py'
   workflow_dispatch:
   schedule:
     - cron: '20 2 1 * *'
