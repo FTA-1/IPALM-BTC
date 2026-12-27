@@ -1,0 +1,50 @@
+name: Archive Binance USD-M Futures BTCUSDT M5 history
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '20 2 1 * *'
+permissions:
+  contents: write
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: playbook-v3-dashboard
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Download closed Futures candles
+        run: python .github/scripts/archive_binance_futures_btc.py
+      - name: Validate archive headers and gzip files
+        run: |
+          python - <<'PY'
+          import csv,gzip,glob,io,sys
+          paths=sorted(glob.glob('data/futures/btcusdt-5m-2026-*.csv.gz'))
+          if not paths: raise SystemExit('No Futures archive files created')
+          total=0
+          for path in paths:
+              with gzip.open(path,'rt',newline='') as f:
+                  reader=csv.reader(f)
+                  header=next(reader)
+                  if header != ['time','open','high','low','close','volume','closeTime']:
+                      raise SystemExit('Invalid header: '+path)
+                  count=sum(1 for _ in reader)
+              if count==0: raise SystemExit('Empty archive month: '+path)
+              total+=count
+              print(path,count)
+          print('TOTAL CLOSED FUTURES M5 CANDLES',total)
+          PY
+      - name: Commit archive if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/futures
+          if git diff --cached --quiet; then
+            echo "No archive changes."
+          else
+            git commit -m "Update Binance USD-M Futures BTCUSDT M5 archive"
+            git push origin playbook-v3-dashboard
+          fi
