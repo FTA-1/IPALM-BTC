@@ -54,20 +54,21 @@ function evalBar(c5,c15){
  const raw=checks.reduce((n,x)=>n+(x[2]?x[1]:0),0);
  return{checks,score:raw*10/11,align,pattern:p,b15,atr:atr(c5,14)};
 }
-$('wsReplay').onclick=()=>{
+$('wsReplay').onclick=async()=>{
  if(!V){$('wsFilters').textContent='Data bridge unavailable.';return;}
  const tf=$('wsReplayTF').value,n=+$('wsReplayBars').value,a5=window.IPALM_ARCHIVE?.m5||V.closed('5m'),a15=window.IPALM_ARCHIVE?.m15||V.closed('15m'),src=tf==='5m'?a5:a15;
  if(src.length<50){$('wsFilters').textContent='Insufficient closed candles. Reload history first.';return;}
  const bars=Number.isFinite(n)?src.slice(-n):src,tot=Array(9).fill(0),pass=Array(9).fill(0),scores=[];
  const h5=[],h15=[];let i5=0,i15=0,count=0,gate=0,confl=0;
- bars.forEach(bar=>{
-  const t=bar.closeTime||bar.time+(tf==='5m'?300000:900000);
+ for(let bi=0;bi<bars.length;bi++){
+  const bar=bars[bi],t=bar.closeTime||bar.time+(tf==='5m'?300000:900000);
   while(i5<a5.length&&(a5[i5].closeTime||a5[i5].time+300000)<=t){h5.push(a5[i5++]);if(h5.length>240)h5.shift();}
   while(i15<a15.length&&(a15[i15].closeTime||a15[i15].time+900000)<=t){h15.push(a15[i15++]);if(h15.length>240)h15.shift();}
-  if(h5.length<30||h15.length<30)return;
+  if(h5.length<30||h15.length<30)continue;
   const r=evalBar(h5,h15);count++;scores.push(r.score);r.checks.forEach((x,i)=>{tot[i]++;if(x[2])pass[i]++;});
   if(r.score>=8)gate++;if(r.score>=8&&r.checks[0][2]&&r.checks[4][2]&&r.align&&r.pattern===r.b15&&r.atr!==null&&r.atr>=45)confl++;
- });
+  if(bi%1000===0){$('wsFilters').textContent='Replay processing '+bi.toLocaleString()+' / '+bars.length.toLocaleString()+' bars…';await new Promise(resolve=>setTimeout(resolve,0));}
+ }
  const names=['M15 OB proxy','OB retests proxy','M5 volume','M5 candle','M15 structure','MTF alignment','M15 FVG','Peak session','PDH/PDL'];
  const rows=names.map((name,i)=>({name,rate:tot[i]?pass[i]/tot[i]*100:0,p:pass[i],n:tot[i]})).sort((a,b)=>a.rate-b.rate);
  $('wsCount').textContent=count;$('wsGate').textContent=gate+' ('+(count?(gate/count*100).toFixed(1):'0')+'%)';$('wsMean').textContent=scores.length?(scores.reduce((x,y)=>x+y,0)/scores.length).toFixed(2)+'/10':'—';$('wsCandidates').textContent=confl;
