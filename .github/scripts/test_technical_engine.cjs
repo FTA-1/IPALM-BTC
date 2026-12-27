@@ -26,7 +26,7 @@ const candleSet=[
  {open:98,high:107,low:97,close:106,time:3}
 ];
 assert(E.candlePatterns(candleSet).some(x=>x.name==='BULLISH ENGULFING'),'bullish engulfing detector');
-const levels=window.calculateSignalLevels('BULLISH',{ready:true,highs:[{price:110,index:10,confirmedAt:10,time:10}],lows:[{price:90,index:20,confirmedAt:20,time:20}]},[{time:30,closeTime:31,close:100}]);
+const levels=window.calculateSignalLevels('BULLISH',{ready:true,highs:[{price:110,index:10,confirmedAt:10,time:10}],lows:[{price:90,index:20,confirmedAt:20,time:20}]},Array.from({length:30},(_,i)=>({time:i*300000,closeTime:(i+1)*300000,open:100,high:101,low:99,close:100,volume:1})));
 assert(levels&&levels.rr>=2,'projected target enforces minimum 2R');
 assert(Math.abs(levels.takeProfit-(levels.entry+2*(levels.entry-levels.stopLoss)))<1e-8,'fallback target is exactly 2R');
 console.log('Technical engine tests passed: displacement+BOS OB, mitigation, invalidation, candle pattern, and 2R target.');
