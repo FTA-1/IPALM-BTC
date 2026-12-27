@@ -1,5 +1,9 @@
 name: Archive BTCUSDT 2026 Research Candles
 on:
+  push:
+    paths:
+      - '.github/scripts/archive_binance_btc.py'
+      - '.github/workflows/archive-btc-2026.yml'
   workflow_dispatch:
   schedule:
     - cron: "17 4 * * *"
