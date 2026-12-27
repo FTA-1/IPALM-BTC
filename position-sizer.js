@@ -34,7 +34,7 @@
     }catch(error){
       set('sizerExchange','FILTERS UNAVAILABLE · BLOCKED');
       set('sizerMessage','Cannot verify current Binance contract filters. Sizing is disabled: '+error.message);
-      set('sizerMessage').className='bad';
+      $('sizerMessage').className='bad';
     }
   }
 
