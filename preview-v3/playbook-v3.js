@@ -11,8 +11,13 @@ const fmtTime=t=>new Date(t).toISOString().slice(11,16)+' UTC';
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const latest=a=>a?.[a.length-1]||null;
 function sessionState(t=Date.now()){
- const d=new Date(t),m=d.getUTCHours()*60+d.getUTCMinutes();
- const london=m>=540&&m<840,ny=m>=810&&m<990;
+ const localMinutes=(zone)=>{
+  const parts=new Intl.DateTimeFormat('en-GB',{timeZone:zone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(t));
+  const h=Number(parts.find(p=>p.type==='hour')?.value||0),m=Number(parts.find(p=>p.type==='minute')?.value||0);
+  return h*60+m;
+ };
+ const lm=localMinutes('Europe/London'),nm=localMinutes('America/New_York');
+ const london=lm>=540&&lm<840,ny=nm>=510&&nm<690;
  return {active:london||ny,name:london&&ny?'LONDON / NY OVERLAP':london?'LONDON PEAK':ny?'NEW YORK PEAK':'OUTSIDE PEAK'};
 }
 function asiaRange(){
@@ -139,4 +144,5 @@ window.IPALM_V3_score=getScore;
 window.IPALM_V3_render=render;
 setInterval(()=>{try{render()}catch(e){console.error('Playbook dashboard',e)}},3000);
 render();
+if(window.IPALM_redrawChart)window.IPALM_redrawChart();
 })();
