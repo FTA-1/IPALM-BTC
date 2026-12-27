@@ -28,5 +28,6 @@ jobs:
             echo "No archive changes."
           else
             git commit -m "Update BTCUSDT 2026 M5 research archive"
+            git pull --rebase origin main
             git push
           fi
