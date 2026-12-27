@@ -54,7 +54,7 @@ $('wsReplay').onclick=()=>{
  if(src.length<50){$('wsFilters').textContent='Insufficient closed candles. Reload history first.';return;}
  const bars=src.slice(-n),tot=Array(9).fill(0),pass=Array(9).fill(0),scores=[];let count=0,gate=0,confl=0;
  bars.forEach(bar=>{
-  const t=tf==='5m'?bar.time:bar.time+900000,c5=a5.filter(x=>x.time<=t),c15=a15.filter(x=>x.time+900000<=t);
+  const t=bar.time+(tf==='5m'?300000:900000),c5=a5.filter(x=>x.time+300000<=t),c15=a15.filter(x=>x.time+900000<=t);
   if(c5.length<30||c15.length<30)return;
   const r=evalBar(c5,c15);count++;scores.push(r.score);r.checks.forEach((x,i)=>{tot[i]++;if(x[2])pass[i]++;});
   if(r.score>=8)gate++;if(r.score>=8&&r.align&&r.pattern===r.b15&&r.atr!==null&&r.atr>=45)confl++;
@@ -71,4 +71,5 @@ async function performance(){
  el.textContent=a.length+' records · '+done.length+' completed · '+(wr===null?'Win rate unavailable':wr.toFixed(1)+'% win rate')+' · '+(exp===null?'Expectancy unavailable':exp.toFixed(2)+' modelled R/signal')+' · '+w.length+' wins / '+l.length+' losses. Manual outcomes; not broker P/L.';
  }catch(e){el.textContent='Journal read failed: '+e.message;}}
 $('wsRefresh').onclick=performance;performance();
+if(window.IPALM_redrawChart)window.IPALM_redrawChart();
 })();
