@@ -28,7 +28,6 @@ jobs:
           node --check preview-v3/playbook-v3.js
           node --check preview-v3/research-analytics.js
           node --check preview-v3/workspace-v1.js
-          node --check preview-v3/archive-loader.js
           node --check preview-v3/technical-engine-v2.js
           node --check .github/scripts/test_technical_engine.cjs
           node .github/scripts/test_technical_engine.cjs
@@ -50,13 +49,15 @@ jobs:
             'id="health5m"','id="health15m"','id="health1h"',
             'setupType:\'M15_OB_\'',
             'window.IPALM_V3=','window.IPALM_redrawChart=drawChart','H1 direction does not agree with M15 trend',
-            'src="./playbook-v3.js?v=20261227-6"','src="./research-analytics.js?v=20261227-4"','src="./workspace-v1.js?v=20261227-9"','src="./archive-loader.js?v=20261227-3"','src="./technical-engine-v2.js?v=20261227-7"'
+            'src="./playbook-v3.js?v=20261227-7"','src="./research-analytics.js?v=20261227-4"','src="./workspace-v1.js?v=20261227-10"','src="./technical-engine-v2.js?v=20261227-8"','https://fapi.binance.com/fapi/v1','wss://fstream.binance.com/stream','market:\'BINANCE_USDS_M_FUTURES\'','price:()=>S.price'
           ];
           for(const item of required) if(!html.includes(item)) throw new Error('Missing integration: '+item);
           if(!playbook.includes('window.drawPlaybookOverlay=drawOverlay')) throw new Error('Chart overlay hook missing');
           const technical=fs.readFileSync('preview-v3/technical-engine-v2.js','utf8');
           if(!technical.includes('CHoCH')||!technical.includes('fullyMitigated')||!technical.includes('liquidityPools')) throw new Error('Technical engine integration missing');
-          for(const item of ['BINANCE BTCUSDT PERPETUAL','refreshBinanceContractFilters','pct<=3','rr<2','Risk-of-ruin','allHardGates:hardChecks.every','M15 liquidity sweep','Recent M15 BOS / CHoCH','M5 same-direction FVG / OB']) if(!workspace.includes(item)) throw new Error('Missing workspace feature: '+item);
+          for(const item of ['BINANCE BTCUSDT PERPETUAL','refreshBinanceContractFilters','MARKET_LOT_SIZE','filtersVerified','wsMinRisk','wsUseLivePrice','pct<=3','rr<2','Risk-of-ruin','allHardGates:hardChecks.every','M15 liquidity sweep','Recent M15 BOS / CHoCH','M5 same-direction FVG / OB']) if(!workspace.includes(item)) throw new Error('Missing workspace feature: '+item);
+          if(html.includes('api.binance.com/api/v3')||html.includes('stream.binance.com:9444')||html.includes('data-api.binance.vision/api/v3')) throw new Error('Spot market feed remains in Futures preview');
+          if(html.includes('archive-loader.js')) throw new Error('Spot archive loader remains enabled');
           if((html.match(/<\/html>/g)||[]).length!==1) throw new Error('Malformed duplicate HTML document tail');
           if(!playbook.includes('touchCount')) throw new Error('Order-block retest scoring missing');
           if(playbook.includes('0.01 BTC × $200')) throw new Error('Unsafe assumed broker-risk text remains');
