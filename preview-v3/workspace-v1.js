@@ -21,17 +21,19 @@ async function refreshBinanceContractFilters(){
   if(!response.ok)throw new Error('HTTP '+response.status);
   const data=await response.json(),symbol=data.symbols?.find(x=>x.symbol==='BTCUSDT'&&x.contractType==='PERPETUAL');
   if(!symbol)throw new Error('BTCUSDT perpetual not listed');
-  const lot=symbol.filters.find(x=>x.filterType==='LOT_SIZE'),notional=symbol.filters.find(x=>x.filterType==='MIN_NOTIONAL'),price=symbol.filters.find(x=>x.filterType==='PRICE_FILTER');
+  const lot=symbol.filters.find(x=>x.filterType==='LOT_SIZE'),marketLot=symbol.filters.find(x=>x.filterType==='MARKET_LOT_SIZE'),notional=symbol.filters.find(x=>x.filterType==='MIN_NOTIONAL'),price=symbol.filters.find(x=>x.filterType==='PRICE_FILTER');
   if(!lot||!notional||!price)throw new Error('Required Binance filters missing');
-  $('wsLotStep').value=lot.stepSize;$('wsMinLot').value=lot.minQty;$('wsMinNotional').value=notional.notional;
-  $('wsRiskMsg').textContent='Binance filters refreshed live · tick '+price.tickSize+' · step '+lot.stepSize+' BTC · minimum '+lot.minQty+' BTC · minimum notional '+notional.notional+' USDT.';
- }catch(error){$('wsRiskMsg').textContent='Using last verified Binance BTCUSDT perpetual defaults (0.001 BTC step/minimum, 50 USDT notional). Live filter refresh failed: '+error.message;}
+  const step=Math.max(Number(lot.stepSize),Number(marketLot?.stepSize||0)),minQty=Math.max(Number(lot.minQty),Number(marketLot?.minQty||0)),minNotional=Number(notional.notional||notional.minNotional);
+  $('wsLotStep').value=step;$('wsMinLot').value=minQty;$('wsMinNotional').value=minNotional;$('wsTickSize').value=price.tickSize;
+  $('wsRiskMsg').textContent='Live Futures filters · tick '+price.tickSize+' · market step '+step+' BTC · minimum quantity '+minQty+' BTC · minimum notional '+minNotional+' USDT. Binance BTCUSDT leverage maximum is 125×, not 400×.';
+ }catch(error){$('wsRiskMsg').textContent='Using last verified Binance BTCUSDT perpetual defaults (0.001 BTC step/minimum, 50 USDT notional, 0.10 price tick). Live filter refresh failed: '+error.message;}
 }
 refreshBinanceContractFilters();
 $('wsTF').value=$('tf').value;
 const PREF_KEY='IPALM_WORKSPACE_PREFS_V1';
 const prefIds=['wsBroker','wsBalance','wsRiskPct','wsEntry','wsStop','wsTarget','wsLeverage','wsBars','wsTF','wsReplayTF','wsReplayBars'];
 try{const saved=JSON.parse(localStorage.getItem(PREF_KEY)||'{}');prefIds.forEach(id=>{if(saved.values&&saved.values[id]!==undefined)$(id).value=saved.values[id];});if(saved.layers)Object.assign(cfg,saved.layers);}catch(e){console.warn('Workspace preferences could not be loaded',e);}
+if(Number($('wsLeverage').value)>125)$('wsLeverage').value='125';
 function savePrefs(){try{const values={};prefIds.forEach(id=>values[id]=$(id).value);const layers={};['ob','fvg','levels','structure','patterns'].forEach(k=>layers[k]=cfg[k]);localStorage.setItem(PREF_KEY,JSON.stringify({values,layers}));}catch(e){console.warn('Workspace preferences could not be saved',e);}}
 prefIds.forEach(id=>$(id).addEventListener('change',savePrefs));
 $('wsBars').value=$('wsBars').value||'70';
