@@ -86,6 +86,50 @@ function getScore(){
  const raw=items.reduce((a,x)=>a+(x[2]?x[1]:0),0),score=raw*10/11;
  return {items,raw,score,eligible:score>=8,ob,fvg,pattern,patterns,patternDirection,atr5,day,asia,sess,trend:s15?.bias||'UNKNOWN',aligned,price};
 }
+function detectChartPatterns(structure,candles){
+ const out=[];
+ if(!structure?.ready||candles.length<30)return out;
+ const hs=structure.highs.slice(-3),ls=structure.lows.slice(-3),last=candles.at(-1);
+ const atr=V.atr(candles)||last.close*.002,tol=Math.max(atr*.22,last.close*.001);
+ const slope=(a,b)=>(b.price-a.price)/Math.max(1,b.index-a.index);
+ const push=(name,points,level,side)=>{
+  const confirmed=Number.isFinite(level)&&(side==='up'?last.close>level:side==='down'?last.close<level:false);
+  out.push({name,points,level,confirmed});
+ };
+ if(hs.length===3&&ls.length>=2){
+  const [a,b,c]=hs;
+  if(Math.abs(a.price-c.price)<=tol&&b.price>Math.max(a.price,c.price)+tol*.5){
+   const n1=ls.find(p=>p.index>a.index&&p.index<b.index),n2=ls.find(p=>p.index>b.index&&p.index<c.index);
+   if(n1&&n2)push('HEAD & SHOULDERS',[a,b,c],(n1.price+n2.price)/2,'down');
+  }
+  const sh=slope(hs[0],hs[2]),sl=slope(ls[0],ls.at(-1));
+  if(Math.abs(sh)<tol/Math.max(1,hs[2].index-hs[0].index)&&sl>0)push('ASCENDING TRIANGLE',[hs[0],hs[2],ls[0],ls.at(-1)],hs.at(-1).price,'up');
+  if(sh<0&&sl>0)push('SYMMETRICAL TRIANGLE',[hs[0],hs[2],ls[0],ls.at(-1)],null,null);
+  if(sh>0&&sl>sh)push('RISING WEDGE',[hs[0],hs[2],ls[0],ls.at(-1)],null,null);
+  if(sh<0&&sl<0&&sh<sl)push('FALLING WEDGE',[hs[0],hs[2],ls[0],ls.at(-1)],null,null);
+  if(sh>0&&sl>0&&Math.abs(sh-sl)<Math.max(Math.abs(sh),Math.abs(sl))*.25)push('RISING CHANNEL',[hs[0],hs[2],ls[0],ls.at(-1)],null,null);
+  if(sh<0&&sl<0&&Math.abs(sh-sl)<Math.max(Math.abs(sh),Math.abs(sl))*.25)push('FALLING CHANNEL',[hs[0],hs[2],ls[0],ls.at(-1)],null,null);
+ }
+ if(ls.length===3&&hs.length>=2){
+  const [a,b,c]=ls;
+  if(Math.abs(a.price-c.price)<=tol&&b.price<Math.min(a.price,c.price)-tol*.5){
+   const n1=hs.find(p=>p.index>a.index&&p.index<b.index),n2=hs.find(p=>p.index>b.index&&p.index<c.index);
+   if(n1&&n2)push('INVERSE HEAD & SHOULDERS',[a,b,c],(n1.price+n2.price)/2,'up');
+  }
+  const sh=slope(hs.at(-3)||hs[0],hs.at(-1)),sl=slope(ls[0],ls[2]);
+  if(Math.abs(sl)<tol/Math.max(1,c.index-a.index)&&sh<0)push('DESCENDING TRIANGLE',[hs.at(-1),ls[0],ls[2]],ls.at(-1).price,'down');
+ }
+ if(candles.length>=24){
+  const impulse=candles.slice(-24,-8),flag=candles.slice(-8);
+  const impulseMove=impulse.at(-1).close-impulse[0].open;
+  const flagHigh=Math.max(...flag.map(x=>x.high)),flagLow=Math.min(...flag.map(x=>x.low));
+  const flagSlope=flag.at(-1).close-flag[0].close;
+  if(impulseMove>atr*2.2&&flagSlope<0&&flagHigh-flagLow<Math.abs(impulseMove)*.65)push('BULL FLAG',[],flagHigh,'up');
+  if(impulseMove<-atr*2.2&&flagSlope>0&&flagHigh-flagLow<Math.abs(impulseMove)*.65)push('BEAR FLAG',[],flagLow,'down');
+ }
+ return out.sort((a,b)=>Number(b.confirmed)-Number(a.confirmed));
+}
+
 function drawOverlay(o){
  const {ctx,data,width,height,low,high,y}=o,first=data[0]?.time,last=data.at(-1)?.time;
  if(!data.length)return;
@@ -133,6 +177,16 @@ function drawOverlay(o){
    const neckP=hs.filter(p=>p.index>ls[0].index&&p.index<ls[1].index).at(-1);
    if(neckP)markPattern(ls[0],ls[1],neckP.price,'DOUBLE BOTTOM','#35c98b');
   }
+  const chartPatterns=detectChartPatterns(s,V.closed(V.tf()));
+  chartPatterns.slice(0,3).forEach((p,i)=>{
+   ctx.save();ctx.fillStyle=p.confirmed?'#35c98b':'#f5bd55';ctx.font='bold 10px system-ui';
+   ctx.fillText(p.name+' · '+(p.confirmed?'BREAK CONFIRMED':'CANDIDATE'),6,14+i*13);ctx.restore();
+   if(p.points?.length>=2){
+    ctx.save();ctx.strokeStyle=p.confirmed?'#35c98b':'#f5bd55';ctx.lineWidth=1.5;ctx.setLineDash([5,3]);ctx.beginPath();
+    p.points.forEach((pt,j)=>{const px=x(pt.time),py=y(pt.price);if(j===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);});
+    ctx.stroke();ctx.restore();
+   }
+  });
  }
 }
 function render(){
