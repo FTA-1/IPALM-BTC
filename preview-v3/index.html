@@ -235,7 +235,7 @@ hr{border:0;border-top:1px solid var(--line);margin:10px 0}
  <b>Development & Data Notes</b>
  <ul class="small muted">
   <li>Source: public Binance Spot BTCUSDT market data; no account connection or private trading data.</li>
-  <li>Binance BTCUSDT is a reference feed, not Exness BTCUSD. Prices, spreads, contract terms and candle construction can differ.</li>
+  <li>Binance BTCUSDT perpetual is the workspace reference instrument. Confirm the current contract filters, fees, funding and margin rules before any order.</li>
   <li>All daily levels are labelled UTC. The user's local South African time is UTC+2, but candle timestamps are stored as UTC epoch milliseconds.</li>
   <li>Only closed candles are used for structure events, FVG creation, OB creation and setup checks.</li>
   <li>Phone sleep, browser suspension, network loss and exchange outages can interrupt updates. A stale feed disables the setup conclusion.</li>
@@ -1289,7 +1289,7 @@ async function processLiveSignal(setup,structures,integrity){
     candleTime:latest.time,
     candleCloseTime:latest.closeTime,
     targetType:levels.targetType||'PROJECTED_MINIMUM_2R',
-    setupType:'M15_OB_'+(playbook.ob?.breakKind||'BOS')+'_'+String(playbook.pattern||'PATTERN').replace(/\\s+/g,'_'),
+    setupType:'M15_OB_'+(playbook.ob?.breakKind||'BOS')+'_'+String(playbook.pattern||'PATTERN').replace(/\s+/g,'_'),
     orderBlockBreakKind:playbook.ob?.breakKind||null,
     orderBlockRetests:playbook.ob?.touchCount||0,
     candlePattern:playbook.pattern,
