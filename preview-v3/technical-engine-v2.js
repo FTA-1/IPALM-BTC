@@ -148,24 +148,31 @@ function liquidityPools(interval){
  return{pools:pools.slice(-6),sweeps:sweeps.slice(-6)};
 }
 function structureFromBars(candles){
- const left=3,right=3;if(!candles||candles.length<40)return{ready:false,bias:'Insufficient data',highs:[],lows:[],events:[],latestEvent:null};
+ const left=3,right=3,n=candles?.length||0;
+ if(n<40)return{ready:false,bias:'Insufficient data',highs:[],lows:[],events:[],latestEvent:null};
  const highs=[],lows=[];
- for(let i=left;i<candles.length-right;i++){
+ for(let i=left;i<n-right;i++){
   const p=candles[i];let ih=true,il=true;
   for(let j=i-left;j<=i+right;j++){if(j===i)continue;if(candles[j].high>=p.high)ih=false;if(candles[j].low<=p.low)il=false;}
   if(ih){const prev=last(highs);highs.push({price:p.high,time:p.time,index:i,confirmedAt:i+right,type:!prev?'SH':p.high>prev.price?'HH':p.high<prev.price?'LH':'EQ'});}
   if(il){const prev=last(lows);lows.push({price:p.low,time:p.time,index:i,confirmedAt:i+right,type:!prev?'SL':p.low>prev.price?'HL':p.low<prev.price?'LL':'EQ'});}
  }
- const biasFrom=(h,l)=>{const hh=h.slice(-2),ll=l.slice(-2);if(hh.length<2||ll.length<2)return'RANGE / UNCLEAR';if(hh[1].type==='HH'&&ll[1].type==='HL')return'BULLISH';if(hh[1].type==='LH'&&ll[1].type==='LL')return'BEARISH';return'RANGE / UNCLEAR';};
- const brokenH=new Set(),brokenL=new Set(),events=[];
- for(let i=1;i<candles.length;i++){
-  const eh=highs.filter(p=>p.confirmedAt<i),el=lows.filter(p=>p.confirmedAt<i),prior=biasFrom(eh,el),prev=candles[i-1],cur=candles[i];
-  const ch=eh.filter(p=>!brokenH.has(p.index)&&prev.close<=p.price&&cur.close>p.price),cl=el.filter(p=>!brokenL.has(p.index)&&prev.close>=p.price&&cur.close<p.price);
-  if(ch.length){ch.forEach(p=>brokenH.add(p.index));const level=ch.sort((a,b)=>b.price-a.price)[0];events.push({direction:'BULLISH',kind:prior==='BEARISH'?'CHoCH':prior==='BULLISH'?'BOS':'BREAK · UNCLASSIFIED',time:cur.time,index:i,price:level.price,levels:ch.length});}
-  if(cl.length){cl.forEach(p=>brokenL.add(p.index));const level=cl.sort((a,b)=>a.price-b.price)[0];events.push({direction:'BEARISH',kind:prior==='BULLISH'?'CHoCH':prior==='BEARISH'?'BOS':'BREAK · UNCLASSIFIED',time:cur.time,index:i,price:level.price,levels:cl.length});}
+ const eligibleH=[],eligibleL=[],brokenH=new Set(),brokenL=new Set(),events=[];
+ let ph=0,pl=0;
+ const biasNow=()=>{const hh=eligibleH.slice(-2),ll=eligibleL.slice(-2);if(hh.length<2||ll.length<2)return'RANGE / UNCLEAR';if(hh[1].type==='HH'&&ll[1].type==='HL')return'BULLISH';if(hh[1].type==='LH'&&ll[1].type==='LL')return'BEARISH';return'RANGE / UNCLEAR';};
+ for(let i=1;i<n;i++){
+  while(ph<highs.length&&highs[ph].confirmedAt<i)eligibleH.push(highs[ph++]);
+  while(pl<lows.length&&lows[pl].confirmedAt<i)eligibleL.push(lows[pl++]);
+  const prior=biasNow(),prev=candles[i-1],cur=candles[i],ch=[],cl=[];
+  for(const p of eligibleH)if(!brokenH.has(p.index)&&prev.close<=p.price&&cur.close>p.price)ch.push(p);
+  for(const p of eligibleL)if(!brokenL.has(p.index)&&prev.close>=p.price&&cur.close<p.price)cl.push(p);
+  if(ch.length){ch.forEach(p=>brokenH.add(p.index));const level=ch.reduce((best,p)=>p.price>best.price?p:best,ch[0]);events.push({direction:'BULLISH',kind:prior==='BEARISH'?'CHoCH':prior==='BULLISH'?'BOS':'BREAK · UNCLASSIFIED',time:cur.time,index:i,price:level.price,levels:ch.length});}
+  if(cl.length){cl.forEach(p=>brokenL.add(p.index));const level=cl.reduce((best,p)=>p.price<best.price?p:best,cl[0]);events.push({direction:'BEARISH',kind:prior==='BULLISH'?'CHoCH':prior==='BEARISH'?'BOS':'BREAK · UNCLASSIFIED',time:cur.time,index:i,price:level.price,levels:cl.length});}
  }
- const validH=highs.filter(p=>p.confirmedAt<candles.length),validL=lows.filter(p=>p.confirmedAt<candles.length);
- return{ready:true,bias:biasFrom(validH,validL),highs:validH,lows:validL,events,latestEvent:last(events),lastClose:last(candles)?.close};
+ const validH=highs.filter(p=>p.confirmedAt<n),validL=lows.filter(p=>p.confirmedAt<n);
+ const hh=validH.slice(-2),ll=validL.slice(-2);
+ const bias=hh.length<2||ll.length<2?'RANGE / UNCLEAR':hh[1].type==='HH'&&ll[1].type==='HL'?'BULLISH':hh[1].type==='LH'&&ll[1].type==='LL'?'BEARISH':'RANGE / UNCLEAR';
+ return{ready:true,bias,highs:validH,lows:validL,events,latestEvent:last(events),lastClose:last(candles)?.close};
 }
 function fvgFromBars(bars){
  const vol=atr(bars);if(!vol||bars.length<40)return[];
