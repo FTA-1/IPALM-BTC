@@ -19,6 +19,15 @@ function aggregate15(bars){
  }
  return out.sort((a,b)=>a.time-b.time);
 }
+function aggregate1h(bars){
+ const map=new Map();
+ for(const b of bars){const k=Math.floor(b.time/3600000)*3600000;if(!map.has(k))map.set(k,[]);map.get(k).push(b);}
+ const out=[];
+ for(const [time,a] of map){a.sort((x,y)=>x.time-y.time);if(a.length!==12)continue;let complete=true;for(let i=1;i<12;i++)if(a[i].time-a[i-1].time!==300000)complete=false;if(!complete)continue;
+ out.push({time,open:a[0].open,high:Math.max(...a.map(x=>x.high)),low:Math.min(...a.map(x=>x.low)),close:a[11].close,volume:a.reduce((s,x)=>s+x.volume,0),closeTime:a[11].closeTime,closed:true});
+ }
+ return out.sort((a,b)=>a.time-b.time);
+}
 async function load(){
  button.disabled=true;status.textContent='Downloading compressed monthly BTCUSDT M5 archives…';
  try{
@@ -41,9 +50,9 @@ async function load(){
   }
   all.sort((a,b)=>a.time-b.time);
   if(all.length<10000)throw new Error('Archive is incomplete: only '+all.length+' candles loaded.');
-  const m15=aggregate15(all);
-  window.IPALM_ARCHIVE={m5:all,m15:m15,loadedAt:Date.now(),source:'GitHub Pages 2026 monthly gzip'};
-  status.textContent='ARCHIVE READY · '+all.length.toLocaleString()+' M5 / '+m15.length.toLocaleString()+' M15 bars. Source: GitHub. Data held in RAM only; phone storage is not used.';
+  const m15=aggregate15(all),h1=aggregate1h(all);
+  window.IPALM_ARCHIVE={m5:all,m15:m15,h1:h1,loadedAt:Date.now(),source:'GitHub Pages 2026 monthly gzip'};
+  status.textContent='ARCHIVE READY · '+all.length.toLocaleString()+' M5 / '+m15.length.toLocaleString()+' M15 / '+h1.length.toLocaleString()+' H1 bars. Source: GitHub. Data held in RAM only; phone storage is not used.';
   const select=document.getElementById('wsReplayBars');
   if(select){const option=[...select.options].find(x=>x.value==='all');if(option)select.value='all';}
  }catch(error){window.IPALM_ARCHIVE=null;status.textContent='ARCHIVE LOAD FAILED · '+error.message;}
