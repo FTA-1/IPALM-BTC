@@ -293,7 +293,14 @@ window.drawPlaybookOverlay=function(o){
  });
  // Detected chart patterns and their neckline / breakout level.
  chartPatterns(s,bars).forEach(p=>{
-  if(Number.isFinite(p.level))line(p.level,p.name+(p.confirmed?' CONFIRMED':' DEVELOPING'),p.direction==='BEARISH'?'#ff8291':p.direction==='BULLISH'?'#55d9a0':'#d6bd76',[2,3]);
+  const color=p.direction==='BEARISH'?'#ff8291':p.direction==='BULLISH'?'#55d9a0':'#d6bd76';
+  if(Number.isFinite(p.level))line(p.level,p.name+(p.confirmed?' CONFIRMED':' DEVELOPING'),color,[2,3]);
+  else if(p.points?.length>=6){
+   const hi=p.points.slice(0,3),lo=p.points.slice(3,6);
+   ctx.save();ctx.strokeStyle=color;ctx.lineWidth=1.5;ctx.setLineDash([5,3]);
+   [[hi[0],hi[2]],[lo[0],lo[2]]].forEach(pair=>{ctx.beginPath();ctx.moveTo(x(pair[0].time),y(pair[0].price));ctx.lineTo(x(pair[1].time),y(pair[1].price));ctx.stroke();});
+   ctx.setLineDash([]);ctx.fillStyle=color;ctx.font='bold 9px system-ui';ctx.fillText(p.name,Math.max(3,width-145),13);ctx.restore();
+  }
  });
 };
 window.IPALM_TECHNICAL_ENGINE={version:2,detectOrderBlocks,candlePatterns,chartPatterns,liquidityPools,analyseBars,structureFromBars,fvgFromBars};
