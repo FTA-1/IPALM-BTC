@@ -100,7 +100,7 @@ function drawOverlay(o){
    ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(xa,yn);ctx.lineTo(width,yn);ctx.stroke();ctx.setLineDash([]);
    const confirmed=label==='DOUBLE TOP'?data.at(-1).close<neck:data.at(-1).close>neck;ctx.fillStyle=color;ctx.font='bold 10px system-ui';ctx.fillText(label+' · '+(confirmed?'CONFIRMED':'DEVELOPING'),Math.min(width-125,xb+4),Math.max(12,Math.min(ya,yb)-7));ctx.restore();
   };
-  const hs=visibleHighs.slice(-2),ls=visibleLows.slice(-2),tol=Math.max((V.atr(V.closed(V.tf()))||0)*.18,(data.at(-1).close||1)*.001);
+  const hs=s.highs.slice(-2),ls=s.lows.slice(-2),tol=Math.max((V.atr(V.closed(V.tf()))||0)*.18,(data.at(-1).close||1)*.001);
   if(hs.length===2&&Math.abs(hs[0].price-hs[1].price)<=tol){
    const neckP=ls.filter(p=>p.index>hs[0].index&&p.index<hs[1].index).at(-1);
    if(neckP)markPattern(hs[0],hs[1],neckP.price,'DOUBLE TOP','#ff6878');
