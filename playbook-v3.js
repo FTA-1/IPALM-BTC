@@ -92,8 +92,8 @@ function drawOverlay(o){
    const slope=(p2.price-p1.price)/(x2-x1),endPrice=p2.price+slope*(width-x2);
    ctx.save();ctx.strokeStyle=color;ctx.lineWidth=1.5;ctx.setLineDash([6,3]);ctx.beginPath();ctx.moveTo(x1,y(p1.price));ctx.lineTo(width,y(endPrice));ctx.stroke();ctx.restore();
   };
-  trendline(visibleLows.at(-2),visibleLows.at(-1),'#35c98b');
-  trendline(visibleHighs.at(-2),visibleHighs.at(-1),'#ff6878');
+  trendline(s.lows.at(-2),s.lows.at(-1),'#35c98b');
+  trendline(s.highs.at(-2),s.highs.at(-1),'#ff6878');
   const markPattern=(p1,p2,neck,label,color)=>{
    const xa=x(p1.time),xb=x(p2.time),ya=y(p1.price),yb=y(p2.price),yn=y(neck);
    ctx.save();ctx.strokeStyle=color;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(xa,ya);ctx.lineTo(xb,yb);ctx.stroke();
@@ -112,7 +112,7 @@ function drawOverlay(o){
  }
 }
 function render(){
- const q=getScore(),box=$('v3Score');if(!box)return;
+ const q=getScore();
  $('v3ScoreValue').textContent=q.score.toFixed(1)+'/10';
  $('v3ScoreValue').className=q.eligible?'ok':'warn';
  $('v3ScoreRaw').textContent=q.raw+'/11 raw points · normalized × 10/11';
