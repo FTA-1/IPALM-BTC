@@ -115,7 +115,9 @@ async function performance(){
   const net=rows.reduce((s,x)=>s+x.r,0),exp=net/rows.length,winR=wins.reduce((s,x)=>s+x.r,0),pf=losses.length?winR/losses.length:winR?Infinity:null;
   const riskPct=Math.max(.01,Math.min(3,Number($('wsRiskPct').value)||.5))/100,lossStep=-Math.log(1-riskPct),winStep=Math.log(1+riskPct*Math.max(0,avgWin)),boundary=-Math.log(.5);
   let ruin=null;
-  if(rows.length>=20&&p>0&&p<1&&p*winStep-(1-p)*lossStep>0){
+  if(rows.length>=20&&p===1)ruin=0;
+  else if(rows.length>=20&&p===0)ruin=1;
+  else if(rows.length>=20&&p*winStep-(1-p)*lossStep>0){
    const f=k=>p*Math.exp(-k*winStep)+(1-p)*Math.exp(k*lossStep)-1;let lo=1e-9,hi=1;
    while(f(hi)<0&&hi<1e6)hi*=2;
    if(hi<1e6){for(let i=0;i<100;i++){const mid=(lo+hi)/2;if(f(mid)>0)hi=mid;else lo=mid;}ruin=Math.exp(-((lo+hi)/2)*boundary);}
