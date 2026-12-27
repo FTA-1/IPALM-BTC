@@ -78,7 +78,7 @@ function evalBar(c5,c15,c1h){
  const recentM5Event=x5.structure.latestEvent?.direction===b15&&x5.structure.latestEvent.index>=c5.length-6;
  const m5Zone=x5.orderBlocks.some(z=>z.active&&z.direction===b15&&price>=z.low&&price<=z.high)||x5.fvgs.some(z=>!z.invalidated&&!z.filled&&z.direction===b15&&price>=z.low&&price<=z.high);
  const checks=[['M15 displacement+BOS OB',2,!!ob],['OB retests',1,touches],['M5 volume',1,vol],['M5 Pin Bar / Marubozu',2,!!pattern],['M15 structure',1,b15==='BULLISH'||b15==='BEARISH'],['MTF alignment',1,align],['M15 directional FVG',1,!!fvg],['Peak session',1,session],['PDH/PDL rejection',1,level]];
- const hardChecks=[['H1 directional agreement',h1Aligned],['M15 liquidity sweep',recentSweep],['Recent M15 BOS / CHoCH',recentM15Event],['Recent M5 BOS / CHoCH',recentM5Event],['M5 same-direction FVG / OB',m5Zone],['M5 ATR minimum',atr5!==null&&atr5>=45],['London / NY session',session]];
+ const hardChecks=[['H1 directional agreement',h1Aligned],['M15 liquidity sweep',recentSweep],['Recent M15 BOS / CHoCH',recentM15Event],['Recent M5 BOS / CHoCH',recentM5Event],['M5 same-direction FVG / OB',m5Zone],['M5 ATR minimum',atr5!==null&&atr5>=45],['London / NY session',session],['M5 pattern direction agrees',!!patternDirection&&patternDirection===b15]];
  const raw=checks.reduce((n,x)=>n+(x[2]?x[1]:0),0);
  return{checks,hardChecks,score:raw*10/11,align,h1Aligned,pattern:patternName,patternDirection,b15,atr:atr5,ob,fvg,session,allHardGates:hardChecks.every(x=>x[1]),chartPatterns:x15.chartPatterns};
 }
@@ -86,7 +86,7 @@ $('wsReplay').onclick=async()=>{
  if(!V){$('wsFilters').textContent='Data bridge unavailable.';return;}
  const tf=$('wsReplayTF').value,n=+$('wsReplayBars').value,a5=window.IPALM_ARCHIVE?.m5||V.closed('5m'),a15=window.IPALM_ARCHIVE?.m15||V.closed('15m'),a1h=window.IPALM_ARCHIVE?.h1||V.closed('1h'),src=tf==='5m'?a5:a15;
  if(src.length<50){$('wsFilters').textContent='Insufficient closed candles. Reload history first.';return;}
- const bars=Number.isFinite(n)?src.slice(-n):src,tot=Array(10).fill(0),pass=Array(10).fill(0),scores=[];
+ const bars=Number.isFinite(n)?src.slice(-n):src,tot=Array(17).fill(0),pass=Array(17).fill(0),scores=[];
  const h5=[],h15=[],h1=[];let i5=0,i15=0,i1=0,count=0,gate=0,confl=0;
  for(let bi=0;bi<bars.length;bi++){
   const bar=bars[bi],t=bar.closeTime||bar.time+(tf==='5m'?300000:900000);
@@ -94,11 +94,11 @@ $('wsReplay').onclick=async()=>{
   while(i15<a15.length&&(a15[i15].closeTime||a15[i15].time+900000)<=t){h15.push(a15[i15++]);if(h15.length>240)h15.shift();}
   while(i1<a1h.length&&(a1h[i1].closeTime||a1h[i1].time+3600000)<=t){h1.push(a1h[i1++]);if(h1.length>240)h1.shift();}
   if(h5.length<30||h15.length<30||h1.length<30)continue;
-  const r=evalBar(h5,h15,h1);count++;scores.push(r.score);r.checks.forEach((x,i)=>{tot[i]++;if(x[2])pass[i]++;});tot[9]++;if(r.h1Aligned)pass[9]++;
-  if(r.score>=8)gate++;if(r.score>=8&&r.checks[0][2]&&r.checks[4][2]&&r.align&&r.h1Aligned&&r.patternDirection===r.b15&&r.session&&r.atr!==null&&r.atr>=45)confl++;
-  if(bi%1000===0){$('wsFilters').textContent='Replay processing '+bi.toLocaleString()+' / '+bars.length.toLocaleString()+' bars…';await new Promise(resolve=>setTimeout(resolve,0));}
+  const r=evalBar(h5,h15,h1);count++;scores.push(r.score);r.checks.forEach((x,i)=>{tot[i]++;if(x[2])pass[i]++;});r.hardChecks.forEach((x,i)=>{tot[9+i]++;if(x[1])pass[9+i]++;});
+  if(r.score>=8)gate++;if(r.score>=8&&r.allHardGates)confl++;
+  if(bi%100===0){$('wsFilters').textContent='Replay processing '+bi.toLocaleString()+' / '+bars.length.toLocaleString()+' bars…';await new Promise(resolve=>setTimeout(resolve,0));}
  }
- const names=['M15 displacement+BOS OB','OB retests','M5 volume','M5 Pin Bar / Marubozu','M15 structure','MTF alignment','M15 directional FVG','Peak session','PDH/PDL rejection','H1 hard gate'];
+ const names=['M15 displacement+BOS OB','OB retests','M5 volume','M5 Pin Bar / Marubozu','M15 structure','MTF alignment','M15 directional FVG','Peak session','PDH/PDL rejection','H1 directional agreement','M15 liquidity sweep','Recent M15 BOS / CHoCH','Recent M5 BOS / CHoCH','M5 same-direction FVG / OB','M5 ATR ≥ $45','London / NY session hard gate','M5 pattern direction agrees'];
  const rows=names.map((name,i)=>({name,rate:tot[i]?pass[i]/tot[i]*100:0,p:pass[i],n:tot[i]})).sort((a,b)=>a.rate-b.rate);
  $('wsCount').textContent=count;$('wsGate').textContent=gate+' ('+(count?(gate/count*100).toFixed(1):'0')+'%)';$('wsMean').textContent=scores.length?(scores.reduce((x,y)=>x+y,0)/scores.length).toFixed(2)+'/10':'—';$('wsCandidates').textContent=confl;
  $('wsFilters').innerHTML='<b>Filter pass rates · lowest first</b>'+rows.map(x=>'<div style="padding:5px 0;border-bottom:1px solid #26364d">'+x.name+': '+x.p+'/'+x.n+' passed · '+x.rate.toFixed(1)+'% pass · '+(100-x.rate).toFixed(1)+'% reject</div>').join('')+'<p>Available window: '+new Date(bars[0].time).toISOString()+' to '+new Date(bars.at(-1).time).toISOString()+'. This replay uses the causal displacement+BOS OB detector, confirmed structure, directional FVGs and closed-candle filters. It measures setup frequency and filter rejection, not executed trade P&L or profitability.</p>';
