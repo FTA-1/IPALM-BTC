@@ -56,7 +56,7 @@ jobs:
           const technical=fs.readFileSync('preview-v3/technical-engine-v2.js','utf8');
           if(!technical.includes('CHoCH')||!technical.includes('fullyMitigated')||!technical.includes('liquidityPools')) throw new Error('Technical engine integration missing');
           for(const item of ['BINANCE BTCUSDT PERPETUAL','refreshBinanceContractFilters','MARKET_LOT_SIZE','filtersVerified','wsMinRisk','wsUseLivePrice','pct<=3','rr<2','Risk-of-ruin','allHardGates:hardChecks.every','M15 liquidity sweep','Recent M15 BOS / CHoCH','M5 same-direction FVG / OB']) if(!workspace.includes(item)) throw new Error('Missing workspace feature: '+item);
-          if(html.includes('api.binance.com/api/v3')||html.includes('stream.binance.com:9444')||html.includes('data-api.binance.vision/api/v3')) throw new Error('Spot market feed remains in Futures preview');
+          if(html.includes('api.binance.com/api/v3')||html.includes('stream.binance.com:9443')||html.includes('data-api.binance.vision/api/v3')) throw new Error('Spot market feed remains in Futures preview');
           if(html.includes('archive-loader.js')) throw new Error('Spot archive loader remains enabled');
           if((html.match(/<\/html>/g)||[]).length!==1) throw new Error('Malformed duplicate HTML document tail');
           if(!playbook.includes('touchCount')) throw new Error('Order-block retest scoring missing');
