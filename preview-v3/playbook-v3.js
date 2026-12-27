@@ -24,7 +24,8 @@ function asiaRange(){
  const bars=V.closed('5m'),now=Date.now(),d=new Date(now);
  const start=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate());
  const a=bars.filter(c=>c.time>=start&&c.time<start+8*3600000);
- return a.length?{high:Math.max(...a.map(c=>c.high)),low:Math.min(...a.map(c=>c.low)),count:a.length}:null;
+ if(now<start+8*3600000||a.length<90)return null;
+ return {high:Math.max(...a.map(c=>c.high)),low:Math.min(...a.map(c=>c.low)),count:a.length};
 }
 function candlePattern(c,prev){
  if(!c)return 'NONE';
