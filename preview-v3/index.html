@@ -319,7 +319,7 @@ function renderIntegrity(){
     candleStates.push(state);
   }
 
-  const historyReady=INTERVALS.every(i=>S.history[i])&&S.history.daily;
+  const historyReady=INTERVALS.every(i=>S.history[i]&&(S.candles[i]||[]).length>=CONFIG.minCandles)&&S.history.daily&&(S.daily||[]).length>=2;
   $('historyHealth').textContent=historyReady?'LOADED':S.historyErrors.length?'ERROR':'LOADING';
   $('historyHealth').className=historyReady?'ok':S.historyErrors.length?'bad':'warn';
   $('historyDetail').textContent=S.historyErrors.length?S.historyErrors.slice(-2).join(' · '):'M5 / M15 / H1 + daily';
@@ -372,20 +372,38 @@ function upsertCandle(interval,candle){
   if(arr.length>CONFIG.historyLimit)arr.splice(0,arr.length-CONFIG.historyLimit);
 }
 
+async function fetchPublicKlines(interval,limit){
+  const urls=[
+    `${API}/klines?symbol=BTCUSDT&interval=${interval}&limit=${limit}`,
+    `https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=${interval}&limit=${limit}`
+  ];
+  let lastError=null;
+  for(const url of urls){
+    try{
+      const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
+      try{
+        const response=await fetch(url,{cache:'no-store',signal:controller.signal});
+        if(!response.ok)throw new Error(`HTTP ${response.status}`);
+        const rows=await response.json();
+        if(!Array.isArray(rows)||!rows.length)throw new Error('Empty or invalid kline response');
+        return rows;
+      }finally{clearTimeout(timer);}
+    }catch(error){lastError=error;}
+  }
+  throw lastError||new Error('All public candle endpoints failed');
+}
 async function fetchHistory(interval){
-  const response=await fetch(`${API}/klines?symbol=BTCUSDT&interval=${interval}&limit=${CONFIG.historyLimit}`,{cache:'no-store'});
-  if(!response.ok)throw new Error(`${interval} HTTP ${response.status}`);
-  const rows=await response.json();
-  if(!Array.isArray(rows))throw new Error(`${interval} invalid response`);
-  S.candles[interval]=rows.map(parseKline).filter(validCandle);
-  S.history[interval]=S.candles[interval].length>0;
+  const rows=await fetchPublicKlines(interval,CONFIG.historyLimit);
+  const parsed=rows.map(parseKline).filter(validCandle);
+  if(parsed.length<CONFIG.minCandles)throw new Error(`${interval} history incomplete: ${parsed.length} candles`);
+  S.candles[interval]=parsed;
+  S.history[interval]=true;
 }
 async function fetchDaily(){
-  const response=await fetch(`${API}/klines?symbol=BTCUSDT&interval=1d&limit=5`,{cache:'no-store'});
-  if(!response.ok)throw new Error(`Daily HTTP ${response.status}`);
-  const rows=await response.json();
+  const rows=await fetchPublicKlines('1d',5);
   S.daily=rows.map(parseKline).filter(validCandle);
-  S.history.daily=S.daily.length>0;
+  S.history.daily=S.daily.filter(c=>c.closed).length>=2;
+  if(!S.history.daily)throw new Error('Daily history incomplete');
 }
 async function reloadAllHistory(){
   S.historyErrors=[];
@@ -778,16 +796,23 @@ function analyseOrderBlocks(interval,structure){
     }
     if(origin<0)continue;
     const base=candles[origin];
-    // Mitigation/invalidation starts only after the structure-break candle.
+    // Count separate visits. A first touch is a retest, not automatic full mitigation.
     const postBreak=candles.slice(i+1);
-    const mitigated=postBreak.some(x=>x.low<=base.high&&x.high>=base.low);
+    let touchCount=0,wasInside=false,fullyMitigated=false;
+    for(const bar of postBreak){
+      const inside=bar.low<=base.high&&bar.high>=base.low;
+      if(inside&&!wasInside)touchCount++;
+      wasInside=inside;
+      if(event.direction==='BULLISH'&&bar.low<=base.low)fullyMitigated=true;
+      if(event.direction==='BEARISH'&&bar.high>=base.high)fullyMitigated=true;
+    }
     const invalidated=event.direction==='BULLISH'
       ?postBreak.some(x=>x.close<base.low)
       :postBreak.some(x=>x.close>base.high);
     blocks.push({
       direction:event.direction,low:base.low,high:base.high,time:base.time,
       breakTime:event.time,displacement:Math.abs(c.close-c.open)/volatility,
-      mitigated,invalidated
+      touchCount,mitigated:fullyMitigated,fullyMitigated,invalidated
     });
   }
   return {ready:true,blocks:blocks.slice(-12).reverse()};
@@ -1254,11 +1279,21 @@ document.addEventListener('visibilitychange',()=>{
 
 (async function start(){
   connect();
-  await Promise.all([initSignalJournal(),reloadAllHistory()]);
+  // Keep market analysis running even if local journal storage is unavailable.
+  const results=await Promise.allSettled([initSignalJournal(),reloadAllHistory()]);
+  results.forEach((result,index)=>{
+    if(result.status==='rejected'){
+      console.error(index===0?'Journal initialisation failed':'Market history initialisation failed',result.reason);
+      if(index===0)setJournalStatus('LOCAL STORAGE UNAVAILABLE','bad');
+      if(index===1){
+        S.historyErrors.push(result.reason?.message||'History initialisation failed');
+        $('candleState').textContent='History load failed · use Reload all history';
+      }
+    }
+  });
+  drawChart();
   renderAll();
-  setInterval(()=>{
-    renderAll();
-  },2000);
+  setInterval(()=>{renderAll();},2000);
 })();
 window.IPALM_V3={
  tf:()=>tf(),
