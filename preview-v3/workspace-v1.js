@@ -52,14 +52,17 @@ $('wsReplay').onclick=()=>{
  if(!V){$('wsFilters').textContent='Data bridge unavailable.';return;}
  const tf=$('wsReplayTF').value,n=+$('wsReplayBars').value,a5=V.closed('5m'),a15=V.closed('15m'),src=tf==='5m'?a5:a15;
  if(src.length<50){$('wsFilters').textContent='Insufficient closed candles. Reload history first.';return;}
- const bars=src.slice(-n),tot=Array(9).fill(0),pass=Array(9).fill(0),scores=[];let count=0,gate=0,confl=0;
+ const bars=Number.isFinite(n)?src.slice(-n):src,tot=Array(9).fill(0),pass=Array(9).fill(0),scores=[];
+ const h5=[],h15=[];let i5=0,i15=0,count=0,gate=0,confl=0;
  bars.forEach(bar=>{
-  const t=bar.time+(tf==='5m'?300000:900000),c5=a5.filter(x=>x.time+300000<=t),c15=a15.filter(x=>x.time+900000<=t);
-  if(c5.length<30||c15.length<30)return;
-  const r=evalBar(c5,c15);count++;scores.push(r.score);r.checks.forEach((x,i)=>{tot[i]++;if(x[2])pass[i]++;});
+  const t=bar.closeTime||bar.time+(tf==='5m'?300000:900000);
+  while(i5<a5.length&&(a5[i5].closeTime||a5[i5].time+300000)<=t){h5.push(a5[i5++]);if(h5.length>240)h5.shift();}
+  while(i15<a15.length&&(a15[i15].closeTime||a15[i15].time+900000)<=t){h15.push(a15[i15++]);if(h15.length>240)h15.shift();}
+  if(h5.length<30||h15.length<30)return;
+  const r=evalBar(h5,h15);count++;scores.push(r.score);r.checks.forEach((x,i)=>{tot[i]++;if(x[2])pass[i]++;});
   if(r.score>=8)gate++;if(r.score>=8&&r.checks[0][2]&&r.checks[4][2]&&r.align&&r.pattern===r.b15&&r.atr!==null&&r.atr>=45)confl++;
  });
- const names=['M15 OB','OB retests','M5 volume','M5 candle','M15 structure','MTF alignment','M15 FVG','Peak session','PDH/PDL'];
+ const names=['M15 OB proxy','OB retests proxy','M5 volume','M5 candle','M15 structure','MTF alignment','M15 FVG','Peak session','PDH/PDL'];
  const rows=names.map((name,i)=>({name,rate:tot[i]?pass[i]/tot[i]*100:0,p:pass[i],n:tot[i]})).sort((a,b)=>a.rate-b.rate);
  $('wsCount').textContent=count;$('wsGate').textContent=gate+' ('+(count?(gate/count*100).toFixed(1):'0')+'%)';$('wsMean').textContent=scores.length?(scores.reduce((x,y)=>x+y,0)/scores.length).toFixed(2)+'/10':'—';$('wsCandidates').textContent=confl;
  $('wsFilters').innerHTML='<b>Filter pass rates · lowest first</b>'+rows.map(x=>'<div style="padding:5px 0;border-bottom:1px solid #26364d">'+x.name+': '+x.p+'/'+x.n+' passed · '+x.rate.toFixed(1)+'% pass · '+(100-x.rate).toFixed(1)+'% reject</div>').join('')+'<p>Available window: '+new Date(bars[0].time).toISOString()+' to '+new Date(bars.at(-1).time).toISOString()+'. This is a causal screening proxy, not a full historical trade simulation or profitability result.</p>';
