@@ -56,18 +56,27 @@ function atr(a,n){if(a.length<n+1)return null;let z=0;for(let i=a.length-n;i<a.l
 function bias(a){const h=[],l=[];for(let i=3;i<a.length-3;i++){let x=true,y=true;for(let j=i-3;j<=i+3;j++){if(i===j)continue;if(a[j].high>=a[i].high)x=false;if(a[j].low<=a[i].low)y=false;}if(x)h.push(a[i].high);if(y)l.push(a[i].low);}if(h.length<2||l.length<2)return'RANGE';return h.at(-1)>h.at(-2)&&l.at(-1)>l.at(-2)?'BULLISH':h.at(-1)<h.at(-2)&&l.at(-1)<l.at(-2)?'BEARISH':'RANGE';}
 function pat(c){const r=c.high-c.low,b=Math.abs(c.close-c.open),u=c.high-Math.max(c.open,c.close),l=Math.min(c.open,c.close)-c.low;if(r&&b/r>=.88)return c.close>=c.open?'BULLISH':'BEARISH';if(r&&b/r<=.42&&Math.max(u,l)>=b*2.2)return l>u?'BULLISH':'BEARISH';return null;}
 function evalBar(c5,c15,c1h){
- const c=c5.at(-1),b15=bias(c15),b5=bias(c5),b1h=bias(c1h),h1Aligned=b15!=='RANGE'&&b1h===b15,avg=c5.slice(-21,-1).reduce((s,x)=>s+x.volume,0)/20,vol=avg>0&&c.volume>=avg*1.5,p=pat(c),align=b15!=='RANGE'&&b15===b5;
- const prev=c15.slice(-8,-1).reverse().find(x=>b15==='BULLISH'?x.close<x.open:x.close>x.open);
- const ob=!!prev&&c.close>=prev.low&&c.close<=prev.high;
- const touches=!!prev&&c15.slice(-7).filter(x=>x.low<=prev.high&&x.high>=prev.low).length>=2;
- const fvg=c15.slice(-30).some((x,i,a)=>i>=2&&((a[i-2].high<a[i].low&&Math.abs(c.close-(a[i-2].high+a[i].low)/2)<=100)||(a[i-2].low>a[i].high&&Math.abs(c.close-(a[i-2].low+a[i].high)/2)<=100)));
- const d=new Date(c.time),mins=zone=>{const p=new Intl.DateTimeFormat('en-GB',{timeZone:zone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(d);return Number(p.find(x=>x.type==='hour').value)*60+Number(p.find(x=>x.type==='minute').value);},session=(mins('Europe/London')>=540&&mins('Europe/London')<840)||(mins('America/New_York')>=510&&mins('America/New_York')<690);
- const day=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()),today=c15.filter(x=>x.time>=day),yesterday=c15.filter(x=>x.time>=day-86400000&&x.time<day);
+ const te=window.IPALM_TECHNICAL_ENGINE;
+ if(!te?.analyseBars)throw new Error('Technical Engine v2 is not loaded; replay is blocked.');
+ const x5=te.analyseBars(c5,'5m'),x15=te.analyseBars(c15,'15m'),x1=te.analyseBars(c1h,'1h');
+ const c=c5.at(-1),price=c?.close,b15=x15.structure.bias,b5=x5.structure.bias,b1h=x1.structure.bias;
+ const h1Aligned=b15!=='RANGE / UNCLEAR'&&b1h===b15,align=b15!=='RANGE / UNCLEAR'&&b15===b5;
+ const avg=c5.slice(-21,-1).reduce((s,x)=>s+x.volume,0)/Math.max(1,c5.slice(-21,-1).length),vol=avg>0&&c.volume>=avg*1.5;
+ const pattern=x5.candlePatterns.filter(p=>p.name.includes('MARUBOZU')||p.name.includes('PIN BAR')).at(-1)||null;
+ const patternName=pattern?.name||'NONE',patternDirection=pattern?.direction||null;
+ const ob=x15.orderBlocks.find(z=>z.active&&z.direction===b15&&price>=z.low&&price<=z.high)||null;
+ const touches=!!ob&&ob.touchCount>=2;
+ const fvg=x15.fvgs.find(z=>!z.invalidated&&!z.filled&&z.direction===b15&&Math.min(Math.abs(price-z.low),Math.abs(price-z.high),Math.abs(price-z.mid))<=100)||null;
+ const d=new Date(c.time),day=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate());
+ const yesterday=c15.filter(x=>x.time>=day-86400000&&x.time<day),today=c15.filter(x=>x.time>=day&&x.time<=c.time);
  const hi=yesterday.length?Math.max(...yesterday.map(x=>x.high)):null,lo=yesterday.length?Math.min(...yesterday.map(x=>x.low)):null;
  const level=hi!==null&&today.slice(-12).some(x=>(x.high>=hi&&x.close<hi)||(x.low<=lo&&x.close>lo));
- const checks=[['M15 OB',2,ob],['OB retests',1,touches],['M5 volume',1,vol],['M5 candle',2,!!p],['M15 structure',1,b15!=='RANGE'],['MTF alignment',1,align],['M15 FVG',1,fvg],['Peak session',1,session],['PDH/PDL',1,level]];
+ const mins=zone=>{const p=new Intl.DateTimeFormat('en-GB',{timeZone:zone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(d);return Number(p.find(x=>x.type==='hour').value)*60+Number(p.find(x=>x.type==='minute').value);};
+ const session=(mins('Europe/London')>=540&&mins('Europe/London')<840)||(mins('America/New_York')>=510&&mins('America/New_York')<690);
+ const atr5=atr(c5,14);
+ const checks=[['M15 displacement+BOS OB',2,!!ob],['OB retests',1,touches],['M5 volume',1,vol],['M5 Pin Bar / Marubozu',2,!!pattern],['M15 structure',1,b15==='BULLISH'||b15==='BEARISH'],['MTF alignment',1,align],['M15 directional FVG',1,!!fvg],['Peak session',1,session],['PDH/PDL rejection',1,level]];
  const raw=checks.reduce((n,x)=>n+(x[2]?x[1]:0),0);
- return{checks,score:raw*10/11,align,h1Aligned,pattern:p,b15,atr:atr(c5,14)};
+ return{checks,score:raw*10/11,align,h1Aligned,pattern:patternName,patternDirection,b15,atr:atr5,ob,fvg,session,chartPatterns:x15.chartPatterns};
 }
 $('wsReplay').onclick=async()=>{
  if(!V){$('wsFilters').textContent='Data bridge unavailable.';return;}
