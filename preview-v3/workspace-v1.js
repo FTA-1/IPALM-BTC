@@ -15,6 +15,7 @@ const html='<section class="card" id="proWorkspace"><div class="row"><b>PRO WORK
 '<hr><div class="section-title">4 · PERFORMANCE DIAGNOSTICS</div><div id="wsPerformance" class="wm">Reading local journal…</div><div class="wa"><button id="wsRefresh">Refresh performance</button></div><p class="wm">Manual outcomes are not broker-verified. Historical score frequency and recorded trade performance remain separate.</p></section>';
 document.querySelector('main').insertAdjacentHTML('beforeend',html);
 const fmt=n=>Number(n).toLocaleString('en-US',{maximumFractionDigits:2});
+let filtersVerified=false;
 async function refreshBinanceContractFilters(){
  try{
   const response=await fetch('https://fapi.binance.com/fapi/v1/exchangeInfo',{cache:'no-store'});
@@ -25,6 +26,7 @@ async function refreshBinanceContractFilters(){
   if(!lot||!notional||!price)throw new Error('Required Binance filters missing');
   const step=Math.max(Number(lot.stepSize),Number(marketLot?.stepSize||0)),minQty=Math.max(Number(lot.minQty),Number(marketLot?.minQty||0)),minNotional=Number(notional.notional||notional.minNotional);
   $('wsLotStep').value=step;$('wsMinLot').value=minQty;$('wsMinNotional').value=minNotional;$('wsTickSize').value=price.tickSize;
+  filtersVerified=true;
   $('wsRiskMsg').textContent='Live Futures filters · tick '+price.tickSize+' · market step '+step+' BTC · minimum quantity '+minQty+' BTC · minimum notional '+minNotional+' USDT. Binance BTCUSDT leverage maximum is 125×, not 400×.';
  }catch(error){$('wsRiskMsg').textContent='Using last verified Binance BTCUSDT perpetual defaults (0.001 BTC step/minimum, 50 USDT notional, 0.10 price tick). Live filter refresh failed: '+error.message;}
 }
@@ -43,10 +45,11 @@ $('wsBars').addEventListener('change',redraw);$('wsTF').addEventListener('change
 document.querySelectorAll('[data-layer]').forEach(b=>{const k=b.dataset.layer;b.textContent=k.toUpperCase()+(cfg[k]?' ON':' OFF');b.addEventListener('click',()=>{cfg[k]=!cfg[k];b.textContent=k.toUpperCase()+(cfg[k]?' ON':' OFF');savePrefs();if(window.IPALM_redrawChart)window.IPALM_redrawChart();});});
 $('wsClear').onclick=()=>{['wsEntry','wsStop','wsTarget'].forEach(id=>$(id).value='');savePrefs();};
 $('wsCalc').onclick=()=>{
+ if(!filtersVerified){['wsCash','wsLots','wsLoss','wsRR','wsMinRisk'].forEach(id=>$(id).textContent='—');$('wsRiskMsg').textContent='REJECTED: live Binance Futures exchange filters are unavailable. Refresh the page or retry the filter request before sizing.';return;}
  const bal=+$('wsBalance').value,pct=+$('wsRiskPct').value,e=+$('wsEntry').value,s=+$('wsStop').value,t=+$('wsTarget').value,lev=+$('wsLeverage').value;
  const step=+$('wsLotStep').value,minQty=+$('wsMinLot').value,minNotional=+$('wsMinNotional').value,buy=e>s;
  const valid=[bal,pct,e,s,t,lev].every(Number.isFinite)&&bal>0&&pct>0&&pct<=3&&e>0&&s>0&&t>0&&lev>=1&&lev<=125&&step>0&&minQty>0&&minNotional>0&&(buy?t>e&&s<e:t<e&&s>e);
- if(!valid){['wsCash','wsLots','wsLoss','wsRR'].forEach(id=>$(id).textContent='—');$('wsRiskMsg').textContent='Enter valid BTCUSDT entry, stop and target. Risk must be 0.01–3%; leverage is used only for approximate margin.';return;}
+ if(!valid){['wsCash','wsLots','wsLoss','wsRR','wsMinRisk'].forEach(id=>$(id).textContent='—');$('wsRiskMsg').textContent='Enter valid BTCUSDT entry, stop and target. Risk must be 0.01–3%; leverage is used only for approximate margin.';return;}
  const budget=bal*pct/100,stopDistance=Math.abs(e-s),rewardDistance=Math.abs(t-e),rr=rewardDistance/stopDistance;
  if(rr<2){['wsCash','wsLots','wsLoss'].forEach(id=>$(id).textContent='—');$('wsRR').textContent=rr.toFixed(2)+':1';$('wsRiskMsg').textContent='REJECTED: minimum reward-to-risk is 2:1. No quantity is approved.';return;}
  const rawQty=budget/stopDistance,qty=Math.floor((rawQty+1e-12)/step)*step,notional=qty*e,loss=qty*stopDistance,margin=notional/lev;
