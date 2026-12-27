@@ -1248,6 +1248,7 @@ async function processLiveSignal(setup,structures,integrity){
   }
   const playbook=window.IPALM_V3_score?window.IPALM_V3_score():null;
   const reason=!playbook?'Playbook engine not ready':
+    !setup?.allPass?'Full IPALM H1/M15/M5 structure, liquidity-sweep and zone gates are not aligned':
     !playbook.eligible?'Normalized score below 8/10':
     !structures['1h']?.ready?'H1 directional context is not ready':
     structures['1h'].bias!==playbook.trend?'H1 direction does not agree with M15 trend':
