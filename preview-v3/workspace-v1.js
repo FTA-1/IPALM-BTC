@@ -112,12 +112,12 @@ async function performance(){
   const wins=rows.filter(x=>x.signal.outcome==='WIN'),losses=rows.filter(x=>x.signal.outcome==='LOSS'),p=wins.length/rows.length,avgWin=wins.length?wins.reduce((s,x)=>s+x.r,0)/wins.length:0;
   let ws=0,mws=0,ls=0,mls=0,eq=0,peak=0,dd=0;
   rows.forEach(x=>{if(x.signal.outcome==='WIN'){ws++;ls=0;}else{ls++;ws=0;}mws=Math.max(mws,ws);mls=Math.max(mls,ls);eq+=x.r;peak=Math.max(peak,eq);dd=Math.max(dd,peak-eq);});
-  const net=rows.reduce((s,x)=>s+x.r,0),exp=net/rows.length,winR=wins.reduce((s,x)=>s+x.r,0),pf=losses.length?winR/losses.length:winR?Infinity:null;
-  const riskPct=Math.max(.01,Math.min(3,Number($('wsRiskPct').value)||.5))/100,lossStep=-Math.log(1-riskPct),winStep=Math.log(1+riskPct*Math.max(0,avgWin)),boundary=-Math.log(.5);
+  const net=rows.reduce((s,x)=>s+x.r,0),exp=net/rows.length,winR=wins.reduce((s,x)=>s+x.r,0),lossR=losses.reduce((s,x)=>s+Math.abs(x.r),0),avgLossR=losses.length?lossR/losses.length:1,pf=lossR?winR/lossR:winR?Infinity:null;
+  const riskPct=Math.max(.01,Math.min(3,Number($('wsRiskPct').value)||.5))/100,lossStep=riskPct*avgLossR<1?-Math.log(1-riskPct*avgLossR):Infinity,winStep=Math.log(1+riskPct*Math.max(0,avgWin)),boundary=-Math.log(.5);
   let ruin=null;
   if(rows.length>=20&&p===1)ruin=0;
   else if(rows.length>=20&&p===0)ruin=1;
-  else if(rows.length>=20&&p*winStep-(1-p)*lossStep>0){
+  else if(rows.length>=20&&Number.isFinite(lossStep)&&p*winStep-(1-p)*lossStep>0){
    const f=k=>p*Math.exp(-k*winStep)+(1-p)*Math.exp(k*lossStep)-1;let lo=1e-9,hi=1;
    while(f(hi)<0&&hi<1e6)hi*=2;
    if(hi<1e6){for(let i=0;i<100;i++){const mid=(lo+hi)/2;if(f(mid)>0)hi=mid;else lo=mid;}ruin=Math.exp(-((lo+hi)/2)*boundary);}
