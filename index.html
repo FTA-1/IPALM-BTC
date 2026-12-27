@@ -114,12 +114,10 @@ hr{border:0;border-top:1px solid var(--line);margin:10px 0}
   <p class="note small" style="margin-top:8px">You previously mentioned 400×. Binance BTCUSDT USDⓈ-M Futures maximum leverage is 125× according to its published leverage guidance; actual allowed leverage depends on the position bracket. Margin estimate excludes fees, funding, slippage, maintenance margin and liquidation effects. This is not an execution approval.</p>
  </section>
 
-<section class="card" id="futuresArchive">
- <div class="row"><b>3 · 2026 FUTURES HISTORICAL DATA</b><span class="pill warn" id="archiveStatus">NOT LOADED</span></div>
- <p class="small muted">Binance USDⓈ-M BTCUSDT perpetual M5 closed candles. Archive files are stored in the GitHub repository and decoded into phone memory only when requested.</p>
- <button id="loadFuturesArchive" style="width:100%">Load 2026 Futures archive</button>
- <div id="archiveSummary" class="small muted" style="margin-top:8px">Archive download is optional and does not affect the live feed.</div>
- <p class="note small" style="margin-top:8px">Historical data availability is not a strategy backtest. No historical profit, win rate or risk-of-ruin claim is made until entries, exits, fees, slippage and funding are simulated consistently.</p>
+<section class="card" id="historicalResearchStatus">
+ <div class="row"><b>3 · HISTORICAL FUTURES REPLAY</b><span class="pill warn">PAUSED</span></div>
+ <p class="small muted">The 2026 Futures archive is not loaded. GitHub Actions received HTTP 451 from Binance Futures, and raw public archive files must not be redistributed through this public repository. No Spot data will be substituted.</p>
+ <p class="note small">Live Futures analysis remains separate from historical replay. We will only enable a replay source when access and data-use permissions are confirmed. Until then, no historical backtest statistics are displayed.</p>
 </section>
 
 <section class="card">
@@ -1306,7 +1304,6 @@ window.IPALM_V3={
 </script>
 <script src="./playbook-v3.js"></script>
 <script src="./position-sizer.js"></script>
-<script src="./futures-archive-loader.js"></script>
 <script src="./research-analytics.js"></script>
 </body>
 </html>
