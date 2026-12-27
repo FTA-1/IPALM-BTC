@@ -88,6 +88,32 @@ hr{border:0;border-top:1px solid var(--line);margin:10px 0}
  <p class="note small" style="margin-top:10px">Rule-based research signals only. Levels use Binance BTCUSDT and confirmed swing proxies; Exness BTCUSD prices and execution may differ. Manual trading only.</p>
  </section>
 
+<section class="card" id="positionSizer">
+  <div class="row"><b>2 · BINANCE USDⓈ-M FUTURES POSITION SIZER</b><span class="pill warn" id="sizerExchange">Loading exchange rules…</span></div>
+  <div class="grid" style="margin-top:9px">
+   <label class="metric"><span class="small">Wallet balance · USDT</span><input id="sizerBalance" type="number" min="1" step="0.01" value="31" style="width:100%;margin-top:6px"></label>
+   <label class="metric"><span class="small">Risk per trade · % (max 3%)</span><input id="sizerRisk" type="number" min="0.1" max="3" step="0.1" value="1" style="width:100%;margin-top:6px"></label>
+   <label class="metric"><span class="small">Leverage · max 125×</span><select id="sizerLeverage" style="width:100%;margin-top:6px"><option>1</option><option>2</option><option>3</option><option>5</option><option>10</option><option>20</option><option>25</option><option>50</option><option>75</option><option>100</option><option selected>125</option></select></label>
+   <label class="metric"><span class="small">Position side</span><select id="sizerSide" style="width:100%;margin-top:6px"><option value="LONG">LONG</option><option value="SHORT">SHORT</option></select></label>
+   <label class="metric"><span class="small">Stop distance · USDT</span><input id="sizerStop" type="number" min="0.1" step="0.1" value="200" style="width:100%;margin-top:6px"></label>
+   <label class="metric"><span class="small">Target distance · USDT</span><input id="sizerTarget" type="number" min="0.1" step="0.1" value="400" style="width:100%;margin-top:6px"></label>
+  </div>
+  <div class="small muted" id="sizerFilters" style="margin-top:8px">Fetching current BTCUSDT Futures filters…</div>
+  <div class="grid" style="margin-top:8px">
+   <div class="metric"><span class="small">Live entry reference</span><b id="sizerEntry">—</b></div>
+   <div class="metric"><span class="small">Risk budget</span><b id="sizerRiskCash">—</b></div>
+   <div class="metric"><span class="small">Exchange minimum size</span><b id="sizerMinQty">—</b></div>
+   <div class="metric"><span class="small">Risk at minimum size</span><b id="sizerMinRisk">—</b></div>
+   <div class="metric"><span class="small">Calculated quantity</span><b id="sizerQty">—</b></div>
+   <div class="metric"><span class="small">Position notional</span><b id="sizerNotional">—</b></div>
+   <div class="metric"><span class="small">Initial margin estimate</span><b id="sizerMargin">—</b></div>
+   <div class="metric"><span class="small">Reward : risk</span><b id="sizerRR">—</b></div>
+  </div>
+  <div class="small muted" style="margin-top:8px"><span id="sizerEntrySide">—</span> · SL <span id="sizerStopPrice">—</span> · TP <span id="sizerTargetPrice">—</span></div>
+  <div id="sizerMessage" class="note small" style="margin-top:9px">Sizing is a calculation only. No Binance account is connected and no orders are placed.</div>
+  <p class="note small" style="margin-top:8px">You previously mentioned 400×. Binance BTCUSDT USDⓈ-M Futures maximum leverage is 125× according to its published leverage guidance; actual allowed leverage depends on the position bracket. Margin estimate excludes fees, funding, slippage, maintenance margin and liquidation effects. This is not an execution approval.</p>
+ </section>
+
 <section class="card">
  <div class="row"><b>Legacy v1 · Multi-Timeframe Filter (reference only)</b><span class="pill warn" id="setupStatus">Not ready</span></div>
  <div class="grid" style="margin-top:9px">
@@ -1081,6 +1107,7 @@ $('exportJournal').addEventListener('click',exportSignalJournal);
 /* ---------- 7 · DETERMINISTIC LIVE SIGNAL ENGINE ---------- */
 
 function renderLiveSignal(status,direction='WAIT',levels=null,note=''){
+  window.IPALM_LIVE_SIGNAL=levels?{direction,...levels}:null;
   const pill=$('liveSignalStatus');
   if(!pill)return;
   pill.textContent=status;
@@ -1256,6 +1283,7 @@ document.addEventListener('visibilitychange',()=>{
   },2000);
 })();
 window.IPALM_V3={
+ price:()=>S.price,
  tf:()=>tf(),
  closed:(interval)=>closedCandles(interval),
  structure:(interval)=>analyseStructure(interval),
@@ -1266,6 +1294,7 @@ window.IPALM_V3={
 };
 </script>
 <script src="./playbook-v3.js"></script>
+<script src="./position-sizer.js"></script>
 <script src="./research-analytics.js"></script>
 </body>
 </html>
