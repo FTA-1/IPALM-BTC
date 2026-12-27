@@ -507,30 +507,41 @@ function connect(){
 function drawChart(){
   const arr=S.candles[tf()]||[],canvas=$('chart'),ctx=canvas.getContext('2d');
   const width=canvas.width,height=canvas.height;
-  ctx.clearRect(0,0,width,height);ctx.fillStyle='#0d1726';ctx.fillRect(0,0,width,height);
-  if(!arr.length){ctx.fillStyle='#9aabc1';ctx.fillText('Loading candles…',20,30);$('candleCount').textContent='Candles: 0';return}
+  ctx.clearRect(0,0,width,height);
+  ctx.fillStyle='#0d1726';ctx.fillRect(0,0,width,height);
+  if(!arr.length){
+    ctx.fillStyle='#9aabc1';ctx.font='14px system-ui';ctx.fillText('Loading candles...',20,30);
+    $('candleCount').textContent='Candles: 0';return;
+  }
   const data=arr.slice(-70),lastPrice=data.at(-1).close;
-  const volatility=atr(closedCandles(tf()))||0,nearby=Math.max(volatility*2.5,lastPrice*.0015),references=[];
-  // Include only nearby active zones/levels in the scale so useful drawings are not clipped off-screen.
+  const volatility=atr(closedCandles(tf()))||0;
+  const nearby=Math.max(volatility*2.5,lastPrice*.0015),references=[];
   const chartIntervals=[...new Set([tf(),'15m'])];
   for(const interval of chartIntervals){
     const f=analyseFVG(interval),s=analyseStructure(interval),o=analyseOrderBlocks(interval,s);
     (f.gaps||[]).filter(z=>!z.invalidated&&!z.filled).forEach(z=>{
-      if(Math.min(Math.abs(lastPrice-z.low),Math.abs(lastPrice-z.high),Math.abs(lastPrice-(z.low+z.high)/2))<=nearby)references.push(z.low,z.high);
+      const distance=Math.min(Math.abs(lastPrice-z.low),Math.abs(lastPrice-z.high),Math.abs(lastPrice-(z.low+z.high)/2));
+      if(distance<=nearby)references.push(z.low,z.high);
     });
     (o.blocks||[]).filter(z=>!z.invalidated&&!z.fullyMitigated).forEach(z=>{
-      if(Math.min(Math.abs(lastPrice-z.low),Math.abs(lastPrice-z.high),Math.abs(lastPrice-(z.low+z.high)/2))<=nearby)references.push(z.low,z.high);
+      const distance=Math.min(Math.abs(lastPrice-z.low),Math.abs(lastPrice-z.high),Math.abs(lastPrice-(z.low+z.high)/2));
+      if(distance<=nearby)references.push(z.low,z.high);
     });
   }
   const priorDay=S.daily.filter(c=>c.closed).at(-1);
-  if(priorDay){if(Math.abs(lastPrice-priorDay.high)<=nearby)references.push(priorDay.high);if(Math.abs(lastPrice-priorDay.low)<=nearby)references.push(priorDay.low);}
+  if(priorDay){
+    if(Math.abs(lastPrice-priorDay.high)<=nearby)references.push(priorDay.high);
+    if(Math.abs(lastPrice-priorDay.low)<=nearby)references.push(priorDay.low);
+  }
   const now=new Date(),dayStart=Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate());
   const asiaBars=closedCandles('5m').filter(c=>c.time>=dayStart&&c.time<dayStart+8*3600000);
   if(asiaBars.length>=90){
     const ah=Math.max(...asiaBars.map(c=>c.high)),al=Math.min(...asiaBars.map(c=>c.low));
-    if(Math.abs(lastPrice-ah)<=nearby)references.push(ah);if(Math.abs(lastPrice-al)<=nearby)references.push(al);
+    if(Math.abs(lastPrice-ah)<=nearby)references.push(ah);
+    if(Math.abs(lastPrice-al)<=nearby)references.push(al);
   }
-  const low=Math.min(...data.map(c=>c.low),...references),high=Math.max(...data.map(c=>c.high),...references);
+  const low=Math.min(...data.map(c=>c.low),...references);
+  const high=Math.max(...data.map(c=>c.high),...references);
   const range=high-low||1,plotTop=22,plotBottom=height-76,plotHeight=plotBottom-plotTop;
   const y=price=>plotBottom-(price-low)/range*plotHeight;
   const step=(width-30)/data.length,candleWidth=Math.max(3,step*.58);
@@ -538,7 +549,36 @@ function drawChart(){
   for(let j=0;j<5;j++){
     const fraction=j/4,yy=plotTop+fraction*plotHeight,level=high-fraction*range;
     ctx.beginPath();ctx.moveTo(0,yy);ctx.lineTo(width,yy);ctx.stroke();
-    ctx.fillStyle='#9aabc1';ctx.font='10px system-ui';ctx.fillText('
+    ctx.fillStyle='#9aabc1';ctx.font='10px system-ui';
+    ctx.fillText('$'+fmt(level),5,Math.max(11,yy-3));
+  }
+  data.forEach((c,i)=>{
+    const x=15+i*step+step/2,up=c.close>=c.open,color=up?'#35c98b':'#ff6878';
+    ctx.strokeStyle=color;ctx.fillStyle=color;
+    ctx.beginPath();ctx.moveTo(x,y(c.high));ctx.lineTo(x,y(c.low));ctx.stroke();
+    const top=y(Math.max(c.open,c.close)),bottom=y(Math.min(c.open,c.close));
+    ctx.fillRect(x-candleWidth/2,top,candleWidth,Math.max(1,bottom-top));
+  });
+  const maxVolume=Math.max(0,...data.map(c=>c.volume));
+  const volumeTop=height-65,volumeBase=height-23;
+  ctx.fillStyle='#101c2b';ctx.fillRect(0,volumeTop,width,volumeBase-volumeTop);
+  data.forEach((c,i)=>{
+    const x=15+i*step+step/2;
+    const barHeight=maxVolume?c.volume/maxVolume*(volumeBase-volumeTop-3):0;
+    ctx.fillStyle=c.close>=c.open?'rgba(53,201,139,.55)':'rgba(255,104,120,.55)';
+    ctx.fillRect(x-candleWidth/2,volumeBase-barHeight,candleWidth,barHeight);
+  });
+  ctx.fillStyle='#9aabc1';ctx.font='10px system-ui';ctx.fillText('VOL',5,volumeTop+10);
+  for(let j=0;j<5;j++){
+    const i=Math.min(data.length-1,Math.round(j*(data.length-1)/4)),c=data[i];
+    if(!c)continue;
+    const x=15+i*step+step/2;
+    const label=new Date(c.time).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+    ctx.fillStyle='#9aabc1';ctx.textAlign=j===0?'left':j===4?'right':'center';
+    ctx.fillText(label,x,height-6);
+  }
+  ctx.textAlign='left';
+  if(window.drawPlaybookOverlay)window.drawPlaybookOverlay({ctx,data,width,height,low,high,y});
   $('candleCount').textContent='Candles: '+arr.length;
   const latest=arr.at(-1);
   $('candleState').textContent=latest?(latest.closed?'Latest candle CLOSED':'Current candle forming'):'Waiting for candles';
