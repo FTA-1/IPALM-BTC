@@ -51,7 +51,7 @@ hr{border:0;border-top:1px solid var(--line);margin:10px 0}
  <div class="row"><b>Market candles</b><select id="tf"><option value="5m">M5</option><option value="15m">M15</option><option value="1h">H1</option></select></div>
  <div style="height:9px"></div><canvas id="chart" width="760" height="320"></canvas>
  <div class="row small" style="margin-top:7px"><span id="candleCount">Candles: —</span><span id="candleState">Waiting for candles</span></div>
- <div class="small muted">Chart shows Binance BTCUSDT. It is not an Exness execution chart.</div>
+ <div class="small muted">Chart shows Binance USDⓈ-M Futures BTCUSDT perpetual reference data. It is not an Exness execution chart.</div>
 </section>
 
 
@@ -226,8 +226,8 @@ hr{border:0;border-top:1px solid var(--line);margin:10px 0}
 <section class="card">
  <b>Development & Data Notes</b>
  <ul class="small muted">
-  <li>Source: public Binance Spot BTCUSDT market data; no account connection or private trading data.</li>
-  <li>Binance BTCUSDT is a reference feed, not Exness BTCUSD. Prices, spreads, contract terms and candle construction can differ.</li>
+  <li>Source: public Binance USDⓈ-M Futures BTCUSDT perpetual market data; no account connection or private trading data.</li>
+  <li>Binance USDⓈ-M Futures BTCUSDT perpetual is a reference feed, not Exness BTCUSD. Prices, funding, spreads, contract terms and candle construction can differ.</li>
   <li>All daily levels are labelled UTC. The user's local South African time is UTC+2, but candle timestamps are stored as UTC epoch milliseconds.</li>
   <li>Only closed candles are used for structure events, FVG creation, OB creation and setup checks.</li>
   <li>Phone sleep, browser suspension, network loss and exchange outages can interrupt updates. A stale feed disables the setup conclusion.</li>
@@ -242,12 +242,12 @@ hr{border:0;border-top:1px solid var(--line);margin:10px 0}
 
 /* =========================================================
    IPALM-BTC DATA ENGINE
-   Data source: Binance public Spot market data.
+   Data source: Binance public USDⓈ-M Futures market data.
    No API keys, account access or trade execution.
    ========================================================= */
 
-const API='https://api.binance.com/api/v3';
-const WS='wss://stream.binance.com:9443/stream?streams=btcusdt@ticker/btcusdt@kline_5m/btcusdt@kline_15m/btcusdt@kline_1h';
+const API='https://fapi.binance.com/fapi/v1';
+const WS='wss://fstream.binance.com/stream?streams=btcusdt@ticker/btcusdt@kline_5m/btcusdt@kline_15m/btcusdt@kline_1h';
 const INTERVALS=['5m','15m','1h'];
 const CONFIG={
   pivotLeft:3,
