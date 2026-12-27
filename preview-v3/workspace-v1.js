@@ -6,7 +6,7 @@ const style=document.createElement('style');
 style.textContent='#proWorkspace .wg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#proWorkspace label{display:block;font-size:11px;color:#9aabc1;margin:5px 0}#proWorkspace input,#proWorkspace select{width:100%;min-width:0;background:#0d1726;color:#edf4ff;border:1px solid #355276;border-radius:8px;padding:9px}#proWorkspace .wr{background:#0d1726;border:1px solid #26364d;border-radius:9px;padding:9px;overflow-wrap:anywhere}#proWorkspace .wr b{display:block;margin-top:4px}#proWorkspace .wa{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}#proWorkspace button{background:#203653;color:#edf4ff;border:1px solid #355276;border-radius:9px;padding:9px;font-weight:650}#proWorkspace .wm{font-size:11px;color:#9aabc1}@media(max-width:380px){#proWorkspace .wg{grid-template-columns:1fr}}';
 document.head.appendChild(style);
 const html='<section class="card" id="proWorkspace"><div class="row"><b>PRO WORKSPACE · PLANNING & RESEARCH</b><span class="pill warn">MANUAL ONLY</span></div><p class="wm">No orders are sent. Broker contract specifications must be verified from the current Exness BTCUSD symbol specification.</p><hr><div class="section-title">1 · TRADE PLAN & BROKER RISK SIZING</div><div class="wg">'+
-'<div><label>Broker / instrument</label><input id="wsBroker" value="Exness Standard · BTCUSD"></div><div><label>Account currency</label><input id="wsCurrency" value="USD"></div>'+
+'<div><label>Broker / instrument</label><input id="wsBroker" value="Exness Standard · BTCUSD"></div><div><label>Account currency</label><input id="wsCurrency" value="USD" readonly></div>'+
 '<div><label>Balance</label><input id="wsBalance" type="number" value="31" min="0" step=".01"></div><div><label>Risk per trade (%)</label><input id="wsRiskPct" type="number" value=".5" min=".01" max="3" step=".05"></div>'+
 '<div><label>Entry (broker price)</label><input id="wsEntry" type="number" step="any"></div><div><label>Stop-loss</label><input id="wsStop" type="number" step="any"></div><div><label>Take-profit</label><input id="wsTarget" type="number" step="any"></div><div><label>Tick size (price units)</label><input id="wsTickSize" type="number" step="any" placeholder="Verify with Exness"></div>'+
 '<div><label>Tick value per 1.00 lot (USD)</label><input id="wsTickValue" type="number" step="any" placeholder="Verify with Exness"></div><div><label>Minimum volume (lots)</label><input id="wsMinLot" type="number" value=".01" step="any"></div><div><label>Volume step (lots)</label><input id="wsLotStep" type="number" value=".01" step="any"></div><div><label>Maximum volume (optional)</label><input id="wsMaxLot" type="number" step="any"></div></div>'+
@@ -17,10 +17,16 @@ const html='<section class="card" id="proWorkspace"><div class="row"><b>PRO WORK
 document.querySelector('main').insertAdjacentHTML('beforeend',html);
 const fmt=n=>Number(n).toLocaleString('en-US',{maximumFractionDigits:2});
 $('wsTF').value=$('tf').value;
+const PREF_KEY='IPALM_WORKSPACE_PREFS_V1';
+const prefIds=['wsBroker','wsBalance','wsRiskPct','wsEntry','wsStop','wsTarget','wsTickSize','wsTickValue','wsMinLot','wsLotStep','wsMaxLot','wsBars','wsTF','wsReplayTF','wsReplayBars'];
+try{const saved=JSON.parse(localStorage.getItem(PREF_KEY)||'{}');prefIds.forEach(id=>{if(saved.values&&saved.values[id]!==undefined)$(id).value=saved.values[id];});if(saved.layers)Object.assign(cfg,saved.layers);}catch(e){console.warn('Workspace preferences could not be loaded',e);}
+function savePrefs(){try{const values={};prefIds.forEach(id=>values[id]=$(id).value);const layers={};['ob','fvg','levels','structure','patterns'].forEach(k=>layers[k]=cfg[k]);localStorage.setItem(PREF_KEY,JSON.stringify({values,layers}));}catch(e){console.warn('Workspace preferences could not be saved',e);}}
+prefIds.forEach(id=>$(id).addEventListener('change',savePrefs));
+$('wsBars').value=$('wsBars').value||'70';
 function redraw(){cfg.bars=Number($('wsBars').value)||70;if($('tf').value!==$('wsTF').value){$('tf').value=$('wsTF').value;$('tf').dispatchEvent(new Event('change'));}else if(window.IPALM_redrawChart)window.IPALM_redrawChart();}
 $('wsBars').addEventListener('change',redraw);$('wsTF').addEventListener('change',redraw);
-document.querySelectorAll('[data-layer]').forEach(b=>{const k=b.dataset.layer;b.textContent=k.toUpperCase()+' ON';b.addEventListener('click',()=>{cfg[k]=!cfg[k];b.textContent=k.toUpperCase()+(cfg[k]?' ON':' OFF');if(window.IPALM_redrawChart)window.IPALM_redrawChart();});});
-$('wsClear').onclick=()=>['wsEntry','wsStop','wsTarget'].forEach(id=>$(id).value='');
+document.querySelectorAll('[data-layer]').forEach(b=>{const k=b.dataset.layer;b.textContent=k.toUpperCase()+(cfg[k]?' ON':' OFF');b.addEventListener('click',()=>{cfg[k]=!cfg[k];b.textContent=k.toUpperCase()+(cfg[k]?' ON':' OFF');savePrefs();if(window.IPALM_redrawChart)window.IPALM_redrawChart();});});
+$('wsClear').onclick=()=>{['wsEntry','wsStop','wsTarget'].forEach(id=>$(id).value='');savePrefs();};
 $('wsCalc').onclick=()=>{
  const bal=+$('wsBalance').value,pct=+$('wsRiskPct').value,e=+$('wsEntry').value,s=+$('wsStop').value,t=+$('wsTarget').value,ts=+$('wsTickSize').value,tv=+$('wsTickValue').value,min=+$('wsMinLot').value,step=+$('wsLotStep').value,max=+$('wsMaxLot').value;
  const buy=e>s,valid=[bal,pct,e,s,t,ts,tv,min,step].every(Number.isFinite)&&bal>0&&pct>0&&pct<=3&&e>0&&s>0&&t>0&&ts>0&&tv>0&&min>0&&step>0&&(buy?t>e&&s<e:t<e&&s>e);
