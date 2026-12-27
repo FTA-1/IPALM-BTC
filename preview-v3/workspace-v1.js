@@ -84,5 +84,5 @@ async function performance(){
  el.textContent=a.length+' records · '+done.length+' completed · '+(wr===null?'Win rate unavailable':wr.toFixed(1)+'% win rate')+' · '+(exp===null?'Expectancy unavailable':(exp>=0?'+':'')+exp.toFixed(2)+' modelled R/signal')+' · PF '+(pf===null?'—':pf===Infinity?'∞':pf.toFixed(2))+' · max drawdown '+maxDD.toFixed(2)+'R · max loss streak '+maxStreak+' · '+w.length+' wins / '+l.length+' losses. Sessions: '+(sessions||'not recorded')+'.';
  }catch(e){el.textContent='Journal read failed: '+e.message;}}
 $('wsRefresh').onclick=performance;performance();
-if(window.IPALM_redrawChart)window.IPALM_redrawChart();
+redraw();
 })();
