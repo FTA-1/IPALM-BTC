@@ -509,7 +509,28 @@ function drawChart(){
   const width=canvas.width,height=canvas.height;
   ctx.clearRect(0,0,width,height);ctx.fillStyle='#0d1726';ctx.fillRect(0,0,width,height);
   if(!arr.length){ctx.fillStyle='#9aabc1';ctx.fillText('Loading candles…',20,30);$('candleCount').textContent='Candles: 0';return}
-  const data=arr.slice(-70),low=Math.min(...data.map(c=>c.low)),high=Math.max(...data.map(c=>c.high));
+  const data=arr.slice(-70),lastPrice=data.at(-1).close;
+  const volatility=atr(closedCandles(tf()))||0,nearby=Math.max(volatility*2.5,lastPrice*.0015),references=[];
+  // Include only nearby active zones/levels in the scale so useful drawings are not clipped off-screen.
+  const chartIntervals=[...new Set([tf(),'15m'])];
+  for(const interval of chartIntervals){
+    const f=analyseFVG(interval),s=analyseStructure(interval),o=analyseOrderBlocks(interval,s);
+    (f.gaps||[]).filter(z=>!z.invalidated&&!z.filled).forEach(z=>{
+      if(Math.min(Math.abs(lastPrice-z.low),Math.abs(lastPrice-z.high),Math.abs(lastPrice-(z.low+z.high)/2))<=nearby)references.push(z.low,z.high);
+    });
+    (o.blocks||[]).filter(z=>!z.invalidated&&!z.fullyMitigated).forEach(z=>{
+      if(Math.min(Math.abs(lastPrice-z.low),Math.abs(lastPrice-z.high),Math.abs(lastPrice-(z.low+z.high)/2))<=nearby)references.push(z.low,z.high);
+    });
+  }
+  const priorDay=S.daily.filter(c=>c.closed).at(-1);
+  if(priorDay){if(Math.abs(lastPrice-priorDay.high)<=nearby)references.push(priorDay.high);if(Math.abs(lastPrice-priorDay.low)<=nearby)references.push(priorDay.low);}
+  const now=new Date(),dayStart=Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate());
+  const asiaBars=closedCandles('5m').filter(c=>c.time>=dayStart&&c.time<dayStart+8*3600000);
+  if(asiaBars.length>=90){
+    const ah=Math.max(...asiaBars.map(c=>c.high)),al=Math.min(...asiaBars.map(c=>c.low));
+    if(Math.abs(lastPrice-ah)<=nearby)references.push(ah);if(Math.abs(lastPrice-al)<=nearby)references.push(al);
+  }
+  const low=Math.min(...data.map(c=>c.low),...references),high=Math.max(...data.map(c=>c.high),...references);
   const range=high-low||1,y=price=>height-24-(price-low)/range*(height-48);
   const step=(width-30)/data.length,candleWidth=Math.max(3,step*.58);
   ctx.strokeStyle='#26364d';
