@@ -6,7 +6,7 @@ const assert=require('node:assert/strict');
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.addInitScript(()=>{
   class MockWebSocket{
-   constructor(url){this.url=url;this.readyState=0;setTimeout(()=>{this.readyState=1;this.onopen?.();this.emit();},35);}
+   constructor(url){this.url=url;window.__ipalMws=url;this.readyState=0;setTimeout(()=>{this.readyState=1;this.onopen?.();this.emit();},35);}
    emit(){
     const now=Date.now(),price='49271.50';
     const events=[
@@ -43,6 +43,8 @@ const assert=require('node:assert/strict');
   return route.fulfill({status:404,body:'{}'});
  });
  await page.goto('http://127.0.0.1:4173/preview-v3/',{waitUntil:'domcontentloaded'});
+ await page.waitForFunction(()=>window.__ipalMws&&window.__ipalMws.includes('/market/stream'),null,{timeout:10000});
+ assert((await page.evaluate(()=>window.__ipalMws)).includes('fstream.binance.com/market/stream'));
  await page.locator('#wsRiskMsg').waitFor({state:'visible',timeout:20000});
  await page.waitForFunction(()=>document.getElementById('wsRiskMsg')?.textContent.includes('Live Futures filters'),null,{timeout:20000});
  assert((await page.locator('body').innerText()).includes('BINANCE USDⓈ-M FUTURES BTCUSDT PERPETUAL'));
