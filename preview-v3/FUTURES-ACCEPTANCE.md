@@ -5,6 +5,7 @@
 - REST endpoint: fapi.binance.com/fapi/v1; live stream: fstream.binance.com/market/stream.
 - Spot endpoints and Spot fallback have been removed from preview-v3. If Futures access fails, data integrity blocks the setup rather than silently switching markets.
 - Public reference data only. No API keys, private account connection or order execution.
+- Binance API Market Data Terms (updated 4 December 2026) govern live REST/WebSocket data. The free licence is non-commercial; commercial use in a paid/customer-facing dashboard requires a separate written enterprise data licence. This preview must remain personal/non-commercial until licensing is resolved.
 
 ## $31 wallet and risk calculator
 - Balance default: 31 USDT.
