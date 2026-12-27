@@ -1276,7 +1276,7 @@ async function processLiveSignal(setup,structures,integrity){
   const {entry,stopLoss,takeProfit,rr}=levels;
   const record={
     id:'IPALM-BTC-v3-'+side+'-'+latest.time,
-    strategyVersion:'BTCUSD-PLAYBOOK-v3.0',
+    strategyVersion:'BTCUSDT-IPALM-PLAYBOOK-v3.1',
     symbol:'BINANCE:BTCUSDT',
     timeframe:'5m',
     direction:side,
@@ -1288,17 +1288,21 @@ async function processLiveSignal(setup,structures,integrity){
     session:playbook.sess.name,
     candleTime:latest.time,
     candleCloseTime:latest.closeTime,
-    targetType:'CONFIRMED_SWING_LEVELS_MIN_2R',
+    targetType:levels.targetType||'PROJECTED_MINIMUM_2R',
+    setupType:'M15_OB_BOS_DISPLACEMENT',
+    orderBlockBreakKind:playbook.ob?.breakKind||null,
+    orderBlockRetests:playbook.ob?.touchCount||0,
+    candlePattern:playbook.pattern,
     outcome:'PENDING'
   };
   signalEvaluationInFlight=true;
-  renderLiveSignal(side,side,levels,'Playbook v3 score '+playbook.score.toFixed(1)+'/10. Saving technical signal; verify Exness spread, news and execution manually.');
+  renderLiveSignal(side,side,levels,'Playbook v3 score '+playbook.score.toFixed(1)+'/10. Saving technical signal; verify Binance funding, fees, spread, liquidation buffer and execution manually.');
   try{
     const result=await saveSignal(record);
     lastEvaluatedM5Time=latest.time;
     renderLiveSignal(side,side,levels,result.duplicate
       ?'This signal ID already exists; no duplicate record was added.'
-      : 'Playbook v3 signal saved locally. Confirm the live Exness spread is within your tested maximum, check the news window, broker price, free margin and all order levels manually before any decision.');
+      : 'Playbook v3 signal saved locally. Confirm Binance funding, fees, spread, liquidation buffer, available margin and all order levels manually before any decision.');
   }catch(error){
     renderLiveSignal('SAVE ERROR','WAIT',null,'Signal save failed: '+(error?.message||'unknown storage error')+'. It will retry.');
   }finally{
@@ -1383,10 +1387,10 @@ window.IPALM_V3={
  atr:(candles)=>atr(candles)
 };
 </script>
-<script src="./playbook-v3.js?v=20261227-3"></script>
-<script src="./research-analytics.js?v=20261227-3"></script>
-<script src="./workspace-v1.js?v=20261227-3"></script>
+<script src="./playbook-v3.js?v=20261227-4"></script>
+<script src="./research-analytics.js?v=20261227-4"></script>
+<script src="./workspace-v1.js?v=20261227-4"></script>
 <script src="./archive-loader.js?v=20261227-3"></script>
-<script src="./technical-engine-v2.js?v=20261227-1"></script>
+<script src="./technical-engine-v2.js?v=20261227-2"></script>
 </body>
 </html>
