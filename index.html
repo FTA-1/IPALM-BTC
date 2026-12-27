@@ -1124,44 +1124,32 @@ function renderLiveSignal(status,direction='WAIT',levels=null,note=''){
 }
 
 function calculateSignalLevels(direction,structure5,candles){
-  const lastIndex=candles.length-1;
-  const signalCandle=candles[lastIndex];
+  const lastIndex=candles.length-1,signalCandle=candles[lastIndex];
   if(!signalCandle||!structure5?.ready)return null;
   const highs=structure5.highs.filter(p=>p.index<lastIndex&&p.confirmedAt<=lastIndex);
   const lows=structure5.lows.filter(p=>p.index<lastIndex&&p.confirmedAt<=lastIndex);
-  const entry=signalCandle.close;
-  let stopPivot,targetPivot,stopLoss,takeProfit,risk,reward;
+  const entry=signalCandle.close,buffer=Math.max((atr(candles)||0)*0.15,1);
+  let stopPivot,stopLoss,risk,takeProfit;
   if(direction==='BULLISH'){
     stopPivot=lows.filter(p=>p.price<entry).sort((a,b)=>b.index-a.index)[0];
-    targetPivot=highs.filter(p=>p.price>entry).sort((a,b)=>a.price-b.price)[0];
-    if(!stopPivot||!targetPivot)return null;
-    stopLoss=stopPivot.price;
-    takeProfit=targetPivot.price;
-    risk=entry-stopLoss;
-    reward=takeProfit-entry;
+    if(!stopPivot)return null;
+    stopLoss=stopPivot.price-buffer;risk=entry-stopLoss;
+    if(!(risk>0))return null;
+    const structuralTarget=highs.filter(p=>p.price>entry).sort((a,b)=>a.price-b.price)[0];
+    takeProfit=structuralTarget&&structuralTarget.price-entry>=risk*2?structuralTarget.price:entry+risk*2;
   }else if(direction==='BEARISH'){
     stopPivot=highs.filter(p=>p.price>entry).sort((a,b)=>b.index-a.index)[0];
-    targetPivot=lows.filter(p=>p.price<entry).sort((a,b)=>b.price-a.price)[0];
-    if(!stopPivot||!targetPivot)return null;
-    stopLoss=stopPivot.price;
-    takeProfit=targetPivot.price;
-    risk=stopLoss-entry;
-    reward=entry-takeProfit;
-  }else{
-    return null;
-  }
-  if(!(risk>0&&reward>0))return null;
+    if(!stopPivot)return null;
+    stopLoss=stopPivot.price+buffer;risk=stopLoss-entry;
+    if(!(risk>0))return null;
+    const structuralTarget=lows.filter(p=>p.price<entry).sort((a,b)=>b.price-a.price)[0];
+    takeProfit=structuralTarget&&entry-structuralTarget.price>=risk*2?structuralTarget.price:entry-risk*2;
+  }else return null;
+  const reward=direction==='BULLISH'?takeProfit-entry:entry-takeProfit;
   const rr=reward/risk;
   if(!Number.isFinite(rr)||rr<2)return null;
-  return {
-    entry,stopLoss,takeProfit,rr,
-    candleTime:signalCandle.time,
-    candleCloseTime:signalCandle.closeTime,
-    stopPivotTime:stopPivot.time,
-    targetPivotTime:targetPivot.time
-  };
+  return {entry,stopLoss,takeProfit,rr,candleTime:signalCandle.time,candleCloseTime:signalCandle.closeTime,stopPivotTime:stopPivot.time};
 }
-
 async function processLiveSignal(setup,structures,integrity){
   if(signalEvaluationInFlight)return;
   const candles=closedCandles('5m');
@@ -1194,25 +1182,27 @@ async function processLiveSignal(setup,structures,integrity){
     return;
   }
   const direction=playbook.trend,side=direction==='BULLISH'?'BUY':'SELL';
-  const entry=latest.close,stopLoss=direction==='BULLISH'?entry-200:entry+200;
-  const takeProfit=direction==='BULLISH'?entry+400:entry-400;
-  const levels={entry,stopLoss,takeProfit,rr:2,candleTime:latest.time,candleCloseTime:latest.closeTime};
+  const levels=calculateSignalLevels(direction,structures['5m'],candles);
+  if(!levels){
+    lastEvaluatedM5Time=latest.time;
+    renderLiveSignal('WAIT','WAIT',null,'Qualifying setup found, but no confirmed structural stop could be placed. No journal signal saved.');
+    return;
+  }
+  const stopDistance=Math.abs(levels.entry-levels.stopLoss);
+  const targetDistance=Math.abs(levels.takeProfit-levels.entry);
   const record={
     id:'IPALM-BTC-v3-'+side+'-'+latest.time,
-    strategyVersion:'BTCUSD-PLAYBOOK-v3.0',
+    strategyVersion:'BTCUSD-PLAYBOOK-v3.1',
     symbol:'BINANCE:BTCUSDT',
-    timeframe:'5m',
-    direction:side,
-    entry,stopLoss,takeProfit,plannedRR:2,
-    stopDistance:200,targetDistance:400,
+    market:'BINANCE_USDS_M_FUTURES',
+    timeframe:'5m',direction:side,
+    entry:levels.entry,stopLoss:levels.stopLoss,takeProfit:levels.takeProfit,
+    plannedRR:levels.rr,stopDistance,targetDistance,
     confluenceScore:Number(playbook.score.toFixed(3)),
-    rawConfluencePoints:playbook.raw,
-    pattern:playbook.pattern,
-    session:playbook.sess.name,
-    candleTime:latest.time,
-    candleCloseTime:latest.closeTime,
-    targetType:'FIXED_PLAYBOOK_400_USD_PRICE_DISTANCE',
-    outcome:'PENDING'
+    rawConfluencePoints:playbook.raw,pattern:playbook.pattern,session:playbook.sess.name,
+    candleTime:levels.candleTime,candleCloseTime:levels.candleCloseTime,
+    stopPivotTime:levels.stopPivotTime,
+    targetType:'STRUCTURAL_STOP_MINIMUM_2R_TARGET',outcome:'PENDING'
   };
   signalEvaluationInFlight=true;
   renderLiveSignal(side,side,levels,'Playbook v3 score '+playbook.score.toFixed(1)+'/10. Saving technical signal; verify Exness spread, news and execution manually.');
