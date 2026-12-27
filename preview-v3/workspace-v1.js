@@ -35,7 +35,7 @@ $('wsCalc').onclick=()=>{
  let lots=Math.floor((Math.min(raw,Number.isFinite(max)&&max>0?max:raw)+1e-10)/step)*step;lots=Number(lots.toFixed(8));
  const rr=Math.abs(t-e)/Math.abs(e-s),loss=lots*perLot;
  $('wsCash').textContent='$'+fmt(budget);$('wsLots').textContent=lots>=min?String(lots)+' lots':'BELOW MINIMUM';$('wsLoss').textContent=lots>=min?'$'+fmt(loss):'Min lot exceeds budget';$('wsRR').textContent=rr.toFixed(2)+':1';
- $('wsRiskMsg').textContent=lots<min?'No valid size: minimum volume exceeds risk budget. Never round up.':loss>budget+.005?'Warning: risk exceeds budget; recheck volume constraints.':'Estimated stop risk from entered broker tick value. Excludes spread, fees, slippage, currency conversion and margin. Confirm in Exness.';
+ $('wsRiskMsg').textContent=rr<2?'WARNING: reward:risk is below the strategy minimum of 2:1. This plan does not qualify.':lots<min?'No valid size: minimum volume exceeds risk budget. Never round up.':loss>budget+.005?'Warning: risk exceeds budget; recheck volume constraints.':'Estimated stop risk from entered broker tick value. Excludes spread, fees, slippage and margin. Confirm in Exness.';
 };
 function atr(a,n){if(a.length<n+1)return null;let z=0;for(let i=a.length-n;i<a.length;i++){const c=a[i],p=a[i-1];z+=Math.max(c.high-c.low,Math.abs(c.high-p.close),Math.abs(c.low-p.close));}return z/n;}
 function bias(a){const h=[],l=[];for(let i=3;i<a.length-3;i++){let x=true,y=true;for(let j=i-3;j<=i+3;j++){if(i===j)continue;if(a[j].high>=a[i].high)x=false;if(a[j].low<=a[i].low)y=false;}if(x)h.push(a[i].high);if(y)l.push(a[i].low);}if(h.length<2||l.length<2)return'RANGE';return h.at(-1)>h.at(-2)&&l.at(-1)>l.at(-2)?'BULLISH':h.at(-1)<h.at(-2)&&l.at(-1)<l.at(-2)?'BEARISH':'RANGE';}
