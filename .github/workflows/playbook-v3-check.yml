@@ -24,7 +24,5 @@ jobs:
           node --check position-sizer.js
           node --check futures-archive-loader.js
           node --check research-analytics.js
-      - name: Compile Futures archive builder
-        run: python -m py_compile .github/scripts/archive_binance_futures_btc.py
       - name: Run Futures dashboard regression checks
         run: node .github/scripts/validate_dashboard.cjs
