@@ -5,7 +5,7 @@
   let busy=false,lastSignals=[];
   function setStatus(message,type){const el=$r('researchStatus');if(el){el.textContent=message;el.className='pill '+(type||'warn');}}
   function n(value,fallback=0){const v=Number(value);return Number.isFinite(v)?v:fallback;}
-  function modelledR(signal){return signal.outcome==='WIN'?Math.max(0,n(signal.realizedR,n(signal.plannedRR,0))):signal.outcome==='LOSS'?-Math.max(0,n(signal.realizedR,-1)):0;}
+  function modelledR(signal){return signal.outcome==='WIN'?Math.max(0,n(signal.realizedR,n(signal.plannedRR,0))):signal.outcome==='LOSS'?Math.min(0,n(signal.realizedR,-1)):0;}
   function estimateDrawdownRisk(completed,riskPct){
     if(completed.length<20)return null;
     const fraction=riskPct/100;if(!(fraction>0&&fraction<0.5))return null;
