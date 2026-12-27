@@ -57,7 +57,7 @@ jobs:
           const technical=fs.readFileSync('preview-v3/technical-engine-v2.js','utf8');
           if(!technical.includes('CHoCH')||!technical.includes('fullyMitigated')||!technical.includes('liquidityPools')) throw new Error('Technical engine integration missing');
           for(const item of ['BINANCE BTCUSDT PERPETUAL','refreshBinanceContractFilters','pct<=3','rr<2','Risk-of-ruin','allHardGates:hardChecks.every','M15 liquidity sweep','Recent M15 BOS / CHoCH','M5 same-direction FVG / OB']) if(!workspace.includes(item)) throw new Error('Missing workspace feature: '+item);
-          if((html.match(/<\\/html>/g)||[]).length!==1) throw new Error('Malformed duplicate HTML document tail');
+          if((html.match(/<\/html>/g)||[]).length!==1) throw new Error('Malformed duplicate HTML document tail');
           if(!playbook.includes('touchCount')) throw new Error('Order-block retest scoring missing');
           if(playbook.includes('0.01 BTC × $200')) throw new Error('Unsafe assumed broker-risk text remains');
           console.log('Dashboard integration checks passed.');
