@@ -96,7 +96,7 @@ function drawOverlay(o){
  });
  if(cfg.levels!==false){const d=V.previousDay();if(d){line(d.high,'PDH','#ffbd59');line(d.low,'PDL','#ffbd59');}
  const a=asiaRange();if(a){line(a.high,'ASIA H','#70aaff',[2,3]);line(a.low,'ASIA L','#70aaff',[2,3]);}}
- if(cfg.structure!==false){const s=V.structure(selected),highs=(s?.highs||[]).filter(visible),lows=(s?.lows||[]).filter(visible);
+ let highs=[],lows=[];if(cfg.structure!==false){const s=V.structure(selected);highs=(s?.highs||[]).filter(visible);lows=(s?.lows||[]).filter(visible);
  const trendline=(points,color,label)=>{
   if(points.length<2)return;const p1=points.at(-2),p2=points.at(-1),x1=x(p1.time),x2=x(p2.time);if(x2<=x1)return;
   const slope=(p2.price-p1.price)/(x2-x1),endPrice=p2.price+slope*(width-x2);
