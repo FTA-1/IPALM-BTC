@@ -533,7 +533,7 @@ function drawChart(){
  const step=plotWidth/(data.length+Math.max(3,data.length*.12)),candleWidth=Math.max(2,Math.min(12,step*.66));
  // Price grid and readable right-side price scale.
  ctx.strokeStyle='#26364d';ctx.lineWidth=1;ctx.font='11px system-ui';ctx.fillStyle='#a9bad0';
- for(let j=0;j<6;j++){const f=j/5,yy=plotTop+f*plotHeight,p=high-f*range;ctx.beginPath();ctx.moveTo(plotLeft,yy);ctx.lineTo(plotRight,yy);ctx.stroke();ctx.textAlign='left';ctx.fillText('
+ for(let j=0;j<6;j++){const f=j/5,yy=plotTop+f*plotHeight,p=high-f*range;ctx.beginPath();ctx.moveTo(plotLeft,yy);ctx.lineTo(plotRight,yy);ctx.stroke();ctx.textAlign='left';ctx.fillText('$'+fmt(p),plotRight+8,Math.max(11,yy-3));}
  data.forEach((c,i)=>{
   const x=plotLeft+i*step+step/2,up=c.close>=c.open,color=up?'#35c98b':'#ff6878';
   ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=1.4;
