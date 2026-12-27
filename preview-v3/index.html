@@ -1249,6 +1249,8 @@ async function processLiveSignal(setup,structures,integrity){
   const playbook=window.IPALM_V3_score?window.IPALM_V3_score():null;
   const reason=!playbook?'Playbook engine not ready':
     !playbook.eligible?'Normalized score below 8/10':
+    !structures['1h']?.ready?'H1 directional context is not ready':
+    structures['1h'].bias!==playbook.trend?'H1 direction does not agree with M15 trend':
     !playbook.sess.active?'Outside the London / New York peak sessions':
     !(playbook.atr5>=45)?'M5 ATR(14) below the $45 playbook minimum':
     !playbook.aligned?'M15 and M5 are not aligned':
@@ -2211,8 +2213,8 @@ window.IPALM_V3={
  atr:(candles)=>atr(candles)
 };
 </script>
-<script src="./playbook-v3.js"></script>
-<script src="./research-analytics.js"></script>
+<script src="./playbook-v3.js?v=20261227-1"></script>
+<script src="./research-analytics.js?v=20261227-1"></script>
 <script src="./workspace-v1.js?v=20261227-1"></script>
 <script src="./archive-loader.js?v=20261227-1"></script>
 </body>
