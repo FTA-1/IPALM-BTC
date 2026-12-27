@@ -45,20 +45,22 @@ $('wsBars').addEventListener('change',redraw);$('wsTF').addEventListener('change
 document.querySelectorAll('[data-layer]').forEach(b=>{const k=b.dataset.layer;b.textContent=k.toUpperCase()+(cfg[k]?' ON':' OFF');b.addEventListener('click',()=>{cfg[k]=!cfg[k];b.textContent=k.toUpperCase()+(cfg[k]?' ON':' OFF');savePrefs();if(window.IPALM_redrawChart)window.IPALM_redrawChart();});});
 $('wsClear').onclick=()=>{['wsEntry','wsStop','wsTarget'].forEach(id=>$(id).value='');savePrefs();};
 $('wsCalc').onclick=()=>{
- if(!filtersVerified){['wsCash','wsLots','wsLoss','wsRR','wsMinRisk'].forEach(id=>$(id).textContent='—');$('wsRiskMsg').textContent='REJECTED: live Binance Futures exchange filters are unavailable. Refresh the page or retry the filter request before sizing.';return;}
- const bal=+$('wsBalance').value,pct=+$('wsRiskPct').value,e=+$('wsEntry').value,s=+$('wsStop').value,t=+$('wsTarget').value,lev=+$('wsLeverage').value;
- const step=+$('wsLotStep').value,minQty=+$('wsMinLot').value,minNotional=+$('wsMinNotional').value,buy=e>s;
- const valid=[bal,pct,e,s,t,lev].every(Number.isFinite)&&bal>0&&pct>0&&pct<=3&&e>0&&s>0&&t>0&&lev>=1&&lev<=125&&step>0&&minQty>0&&minNotional>0&&(buy?t>e&&s<e:t<e&&s>e);
- if(!valid){['wsCash','wsLots','wsLoss','wsRR','wsMinRisk'].forEach(id=>$(id).textContent='—');$('wsRiskMsg').textContent='Enter valid BTCUSDT entry, stop and target. Risk must be 0.01–3%; leverage is used only for approximate margin.';return;}
- const budget=bal*pct/100,stopDistance=Math.abs(e-s),rewardDistance=Math.abs(t-e),rr=rewardDistance/stopDistance;
- if(rr<2){['wsCash','wsLots','wsLoss'].forEach(id=>$(id).textContent='—');$('wsRR').textContent=rr.toFixed(2)+':1';$('wsRiskMsg').textContent='REJECTED: minimum reward-to-risk is 2:1. No quantity is approved.';return;}
- const rawQty=budget/stopDistance,qty=Math.floor((rawQty+1e-12)/step)*step,notional=qty*e,loss=qty*stopDistance,margin=notional/lev;
- const minByNotional=Math.ceil((minNotional/e)/step-1e-12)*step,minValidQty=Math.max(minQty,minByNotional),minLoss=minValidQty*stopDistance,minRiskPct=minLoss/bal*100;
- $('wsCash').textContent=budget.toFixed(4)+' USDT';$('wsRR').textContent=rr.toFixed(2)+':1';
- $('wsMinRisk').textContent=minValidQty.toFixed(3)+' BTC · '+minLoss.toFixed(4)+' USDT ('+minRiskPct.toFixed(2)+'%)';
- if(qty<minQty||notional<minNotional){$('wsLots').textContent='NO VALID SIZE';$('wsLoss').textContent='—';$('wsRiskMsg').textContent='REJECTED: your risk budget permits '+rawQty.toFixed(6)+' BTC. Smallest exchange-valid size is '+minValidQty.toFixed(3)+' BTC and risks '+minLoss.toFixed(4)+' USDT ('+minRiskPct.toFixed(2)+'% of wallet), above your '+pct.toFixed(2)+'% risk cap. Never round quantity up. Binance BTCUSDT leverage cannot be set to 400×; published maximum is 125×.';return;}
- $('wsLots').textContent=qty.toFixed(3)+' BTC';$('wsLoss').textContent=loss.toFixed(4)+' USDT';
- $('wsRiskMsg').textContent='VALID SIZE · approx. initial margin '+margin.toFixed(2)+' USDT at '+lev+'×. Linear USDT-M P&L estimate; excludes fees, funding, spread, slippage, liquidation buffer and maintenance margin. Binance maximum is 125×, not 400×. Confirm account-specific leverage and margin in Binance before any order.';
+ if(!filtersVerified||!window.IPALM_RISK_ENGINE){['wsCash','wsLots','wsLoss','wsRR','wsMinRisk'].forEach(id=>$(id).textContent='—');$('wsRiskMsg').textContent='REJECTED: live Binance Futures filters or risk engine are unavailable. No size is calculated.';return;}
+ const result=window.IPALM_RISK_ENGINE.size({
+  balance:$('wsBalance').value,riskPct:$('wsRiskPct').value,entry:$('wsEntry').value,
+  stop:$('wsStop').value,target:$('wsTarget').value,leverage:$('wsLeverage').value,
+  step:$('wsLotStep').value,minQty:$('wsMinLot').value,minNotional:$('wsMinNotional').value
+ });
+ $('wsCash').textContent=Number.isFinite(result.riskBudget)?result.riskBudget.toFixed(4)+' USDT':'—';
+ $('wsRR').textContent=Number.isFinite(result.rr)?result.rr.toFixed(2)+':1':'—';
+ $('wsMinRisk').textContent=Number.isFinite(result.minValidQty)?result.minValidQty.toFixed(3)+' BTC · '+result.minLoss.toFixed(4)+' USDT ('+result.minRiskPct.toFixed(2)+'%)':'—';
+ if(!result.valid){
+  $('wsLots').textContent='NO VALID SIZE';$('wsLoss').textContent='—';
+  $('wsRiskMsg').textContent=result.reason+(Number.isFinite(result.minRiskPct)?' Minimum exchange-valid quantity risks '+result.minRiskPct.toFixed(2)+'% of this wallet; current cap is '+Number($('wsRiskPct').value).toFixed(2)+'%.':'')+' Binance BTCUSDT maximum leverage is 125×, not 400×.';
+  return;
+ }
+ $('wsLots').textContent=result.qty.toFixed(3)+' BTC';$('wsLoss').textContent=result.loss.toFixed(4)+' USDT';
+ $('wsRiskMsg').textContent='VALID SIZE · '+result.side+' · estimated initial margin '+result.margin.toFixed(3)+' USDT at '+Number($('wsLeverage').value)+'×. Estimated stop loss '+result.loss.toFixed(4)+' USDT before fees, funding and slippage. Leverage affects margin, not this risk amount. Binance BTCUSDT max is 125×, not 400×. Check account bracket, available margin and liquidation buffer manually.';
 };
 function atr(a,n){if(a.length<n+1)return null;let z=0;for(let i=a.length-n;i<a.length;i++){const c=a[i],p=a[i-1];z+=Math.max(c.high-c.low,Math.abs(c.high-p.close),Math.abs(c.low-p.close));}return z/n;}
 function bias(a){const h=[],l=[];for(let i=3;i<a.length-3;i++){let x=true,y=true;for(let j=i-3;j<=i+3;j++){if(i===j)continue;if(a[j].high>=a[i].high)x=false;if(a[j].low<=a[i].low)y=false;}if(x)h.push(a[i].high);if(y)l.push(a[i].low);}if(h.length<2||l.length<2)return'RANGE';return h.at(-1)>h.at(-2)&&l.at(-1)>l.at(-2)?'BULLISH':h.at(-1)<h.at(-2)&&l.at(-1)<l.at(-2)?'BEARISH':'RANGE';}
