@@ -133,6 +133,8 @@ function detectChartPatterns(structure,candles){
 function drawOverlay(o){
  const {ctx,data,width,height,low,high,y}=o,first=data[0]?.time,last=data.at(-1)?.time;
  if(!data.length)return;
+ const closed=V.closed(V.tf()),lastClosed=closed.at(-1),lastPattern=detectCandlestickPatterns(lastClosed,closed.at(-2),closed.at(-3));
+ if(lastClosed&&lastPattern.length){ctx.save();ctx.fillStyle='#70aaff';ctx.font='bold 10px system-ui';ctx.fillText('M5/M15 '+lastPattern.join(' · '),6,height-8);ctx.restore();}
  const x=t=>15+clamp((t-first)/Math.max(1,last-first),0,1)*(width-30);
  const zone=(z,label,color)=>{
   if(!z||z.high<low||z.low>high)return;
@@ -200,7 +202,8 @@ function render(){
  $('v3Gate').className='pill '+(q.eligible?'ok':'warn');
  $('v3Checklist').innerHTML=q.items.map(a=>'<div class="event '+(a[2]?'goodline':'warningline')+'">'+(a[2]?'✓':'○')+' '+a[0]+' · '+a[1]+' pt · '+a[3]+'</div>').join('');
  $('v3Asia').textContent=q.asia?'High '+money(q.asia.high)+' · Low '+money(q.asia.low)+' · '+q.asia.count+' M5 candles':'Waiting for today’s Asian-session M5 candles (00:00–08:00 UTC)';
- $('v3Patterns').textContent=(q.patterns?.length?q.patterns.join(' · '):'No named candle pattern')+' · M15 trend '+q.trend+' · M15/M5 '+(q.aligned?'ALIGNED':'NOT ALIGNED');
+ const chartNames=detectChartPatterns(V.structure(V.tf()),V.closed(V.tf())).map(p=>p.name+(p.confirmed?' ✓':''));
+ $('v3Patterns').textContent=(q.patterns?.length?q.patterns.join(' · '):'No named candle pattern')+' · '+(chartNames.join(' / ')||'No chart-pattern candidate')+' · M15 '+q.trend+' · M15/M5 '+(q.aligned?'ALIGNED':'NOT ALIGNED');
  $('v3Risk').textContent='Reference only: 0.01 BTC × $200 SL = $2.00 gross risk; $400 TP = $4.00 gross reward. Actual broker costs/execution may differ.';
 }
 window.drawPlaybookOverlay=drawOverlay;
