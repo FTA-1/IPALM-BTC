@@ -21,20 +21,44 @@ function asiaRange(){
  const a=bars.filter(c=>c.time>=start&&c.time<start+8*3600000);
  return a.length?{high:Math.max(...a.map(c=>c.high)),low:Math.min(...a.map(c=>c.low)),count:a.length}:null;
 }
-function candlePattern(c,prev){
- if(!c)return 'NONE';
- const r=c.high-c.low,b=Math.abs(c.close-c.open),up=c.close>=c.open;
- if(r>0&&b/r>=.88)return 'MARUBOZU';
+function detectCandlestickPatterns(c,prev,prev2){
+ const out=[];if(!c)return out;
+ const range=c.high-c.low,body=Math.abs(c.close-c.open),up=c.close>=c.open;
  const upper=c.high-Math.max(c.open,c.close),lower=Math.min(c.open,c.close)-c.low;
- if(r>0&&Math.max(upper,lower)>=b*2.2&&b/r<=.42)return 'PIN BAR';
- if(prev&&c.high<=prev.high&&c.low>=prev.low)return 'INSIDE BAR';
- return 'NONE';
+ if(range>0&&body/range<=.10)out.push('DOJI');
+ if(range>0&&body/range>=.88)out.push('MARUBOZU');
+ if(range>0&&Math.max(upper,lower)>=Math.max(body*2.2,range*.45)&&body/range<=.42){out.push('PIN BAR');out.push(lower>upper?'HAMMER':'SHOOTING STAR');}
+ if(prev){
+  const pBody=Math.abs(prev.close-prev.open),pUp=prev.close>=prev.open;
+  if(up&&!pUp&&c.open<=prev.close&&c.close>=prev.open)out.push('BULLISH ENGULFING');
+  if(!up&&pUp&&c.open>=prev.close&&c.close<=prev.open)out.push('BEARISH ENGULFING');
+  if(c.high<=prev.high&&c.low>=prev.low)out.push('INSIDE BAR');
+  const tol=Math.max(range*.06,c.close*.00015);
+  if(Math.abs(c.high-prev.high)<=tol)out.push('TWEEZER TOP');
+  if(Math.abs(c.low-prev.low)<=tol)out.push('TWEEZER BOTTOM');
+  if(pUp&&!up&&c.open>prev.close&&c.close<(prev.open+prev.close)/2&&c.close>prev.open)out.push('DARK CLOUD COVER');
+  if(!pUp&&up&&c.open<prev.close&&c.close>(prev.open+prev.close)/2&&c.close<prev.open)out.push('PIERCING LINE');
+  if(up===pUp&&body<range*.35)out.push('SPINNING TOP');
+  if((up&&!pUp&&c.open>prev.close&&c.close<prev.open)||(!up&&pUp&&c.open<prev.close&&c.close>prev.open))out.push('HARAMI');
+ }
+ if(prev2&&prev){
+  const r2=prev2.high-prev2.low,mid2=(prev2.open+prev2.close)/2;
+  if(prev2.close<prev2.open&&Math.abs(prev.close-prev.open)<r2*.35&&up&&c.close>mid2)out.push('MORNING STAR');
+  if(prev2.close>prev2.open&&Math.abs(prev.close-prev.open)<r2*.35&&!up&&c.close<mid2)out.push('EVENING STAR');
+  if(prev2.close<prev2.open&&prev.close>prev2.close&&c.close>prev.close&&c.open>prev.open)out.push('THREE WHITE SOLDIERS');
+  if(prev2.close>prev2.open&&prev.close<prev2.close&&c.close<prev.close&&c.open<prev.open)out.push('THREE BLACK CROWS');
+ }
+ return [...new Set(out)];
+}
+function candlePattern(c,prev,prev2){
+ const patterns=detectCandlestickPatterns(c,prev,prev2);
+ return patterns.find(p=>['MARUBOZU','PIN BAR','BULLISH ENGULFING','BEARISH ENGULFING','MORNING STAR','EVENING STAR','DOJI','INSIDE BAR'].includes(p))||patterns[0]||'NONE';
 }
 function getScore(){
  const m5=V.closed('5m'),m15=V.closed('15m'),h1=V.closed('1h'),cur=latest(m5),prior=m5.at(-2);
  const s15=V.structure('15m'),s5=V.structure('5m'),obs=V.orderBlocks('15m'),gaps=V.fvgs('15m');
  const day=V.previousDay(),asia=asiaRange(),sess=sessionState();
- const price=cur?.close,atr5=V.atr(m5),pattern=candlePattern(cur,prior);
+ const price=cur?.close,atr5=V.atr(m5),patterns=detectCandlestickPatterns(cur,prior,m5.at(-3)),pattern=candlePattern(cur,prior,m5.at(-3));
  const upper=cur?cur.high-Math.max(cur.open,cur.close):0,lower=cur?Math.min(cur.open,cur.close)-cur.low:0;
  const patternDirection=pattern==='MARUBOZU'?(cur.close>=cur.open?'BULLISH':'BEARISH'):pattern==='PIN BAR'?(lower>upper?'BULLISH':'BEARISH'):null;
  const activeObs=(obs||[]).filter(x=>!x.invalidated&&!x.mitigated);
@@ -60,7 +84,7 @@ function getScore(){
   ['Previous-day level holds',1,levelHeld,levelHeld?'PDH/PDL interaction detected':'No recent PDH/PDL hold']
  ];
  const raw=items.reduce((a,x)=>a+(x[2]?x[1]:0),0),score=raw*10/11;
- return {items,raw,score,eligible:score>=8,ob,fvg,pattern,patternDirection,atr5,day,asia,sess,trend:s15?.bias||'UNKNOWN',aligned,price};
+ return {items,raw,score,eligible:score>=8,ob,fvg,pattern,patterns,patternDirection,atr5,day,asia,sess,trend:s15?.bias||'UNKNOWN',aligned,price};
 }
 function drawOverlay(o){
  const {ctx,data,width,height,low,high,y}=o,first=data[0]?.time,last=data.at(-1)?.time;
@@ -122,7 +146,7 @@ function render(){
  $('v3Gate').className='pill '+(q.eligible?'ok':'warn');
  $('v3Checklist').innerHTML=q.items.map(a=>'<div class="event '+(a[2]?'goodline':'warningline')+'">'+(a[2]?'✓':'○')+' '+a[0]+' · '+a[1]+' pt · '+a[3]+'</div>').join('');
  $('v3Asia').textContent=q.asia?'High '+money(q.asia.high)+' · Low '+money(q.asia.low)+' · '+q.asia.count+' M5 candles':'Waiting for today’s Asian-session M5 candles (00:00–08:00 UTC)';
- $('v3Patterns').textContent=q.pattern+' · M15 trend '+q.trend+' · M15/M5 '+(q.aligned?'ALIGNED':'NOT ALIGNED');
+ $('v3Patterns').textContent=(q.patterns?.length?q.patterns.join(' · '):'No named candle pattern')+' · M15 trend '+q.trend+' · M15/M5 '+(q.aligned?'ALIGNED':'NOT ALIGNED');
  $('v3Risk').textContent='Reference only: 0.01 BTC × $200 SL = $2.00 gross risk; $400 TP = $4.00 gross reward. Actual broker costs/execution may differ.';
 }
 window.drawPlaybookOverlay=drawOverlay;
