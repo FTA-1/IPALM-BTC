@@ -40,8 +40,8 @@ $('wsCalc').onclick=()=>{
 function atr(a,n){if(a.length<n+1)return null;let z=0;for(let i=a.length-n;i<a.length;i++){const c=a[i],p=a[i-1];z+=Math.max(c.high-c.low,Math.abs(c.high-p.close),Math.abs(c.low-p.close));}return z/n;}
 function bias(a){const h=[],l=[];for(let i=3;i<a.length-3;i++){let x=true,y=true;for(let j=i-3;j<=i+3;j++){if(i===j)continue;if(a[j].high>=a[i].high)x=false;if(a[j].low<=a[i].low)y=false;}if(x)h.push(a[i].high);if(y)l.push(a[i].low);}if(h.length<2||l.length<2)return'RANGE';return h.at(-1)>h.at(-2)&&l.at(-1)>l.at(-2)?'BULLISH':h.at(-1)<h.at(-2)&&l.at(-1)<l.at(-2)?'BEARISH':'RANGE';}
 function pat(c){const r=c.high-c.low,b=Math.abs(c.close-c.open),u=c.high-Math.max(c.open,c.close),l=Math.min(c.open,c.close)-c.low;if(r&&b/r>=.88)return c.close>=c.open?'BULLISH':'BEARISH';if(r&&b/r<=.42&&Math.max(u,l)>=b*2.2)return l>u?'BULLISH':'BEARISH';return null;}
-function evalBar(c5,c15){
- const c=c5.at(-1),b15=bias(c15),b5=bias(c5),avg=c5.slice(-21,-1).reduce((s,x)=>s+x.volume,0)/20,vol=avg>0&&c.volume>=avg*1.5,p=pat(c),align=b15!=='RANGE'&&b15===b5;
+function evalBar(c5,c15,c1h){
+ const c=c5.at(-1),b15=bias(c15),b5=bias(c5),b1h=bias(c1h),h1Aligned=b15!=='RANGE'&&b1h===b15,avg=c5.slice(-21,-1).reduce((s,x)=>s+x.volume,0)/20,vol=avg>0&&c.volume>=avg*1.5,p=pat(c),align=b15!=='RANGE'&&b15===b5;
  const prev=c15.slice(-8,-1).reverse().find(x=>b15==='BULLISH'?x.close<x.open:x.close>x.open);
  const ob=!!prev&&c.close>=prev.low&&c.close<=prev.high;
  const touches=!!prev&&c15.slice(-7).filter(x=>x.low<=prev.high&&x.high>=prev.low).length>=2;
@@ -52,24 +52,25 @@ function evalBar(c5,c15){
  const level=hi!==null&&today.slice(-12).some(x=>(x.high>=hi&&x.close<hi)||(x.low<=lo&&x.close>lo));
  const checks=[['M15 OB',2,ob],['OB retests',1,touches],['M5 volume',1,vol],['M5 candle',2,!!p],['M15 structure',1,b15!=='RANGE'],['MTF alignment',1,align],['M15 FVG',1,fvg],['Peak session',1,session],['PDH/PDL',1,level]];
  const raw=checks.reduce((n,x)=>n+(x[2]?x[1]:0),0);
- return{checks,score:raw*10/11,align,pattern:p,b15,atr:atr(c5,14)};
+ return{checks,score:raw*10/11,align,h1Aligned,pattern:p,b15,atr:atr(c5,14)};
 }
 $('wsReplay').onclick=async()=>{
  if(!V){$('wsFilters').textContent='Data bridge unavailable.';return;}
- const tf=$('wsReplayTF').value,n=+$('wsReplayBars').value,a5=window.IPALM_ARCHIVE?.m5||V.closed('5m'),a15=window.IPALM_ARCHIVE?.m15||V.closed('15m'),src=tf==='5m'?a5:a15;
+ const tf=$('wsReplayTF').value,n=+$('wsReplayBars').value,a5=window.IPALM_ARCHIVE?.m5||V.closed('5m'),a15=window.IPALM_ARCHIVE?.m15||V.closed('15m'),a1h=window.IPALM_ARCHIVE?.h1||V.closed('1h'),src=tf==='5m'?a5:a15;
  if(src.length<50){$('wsFilters').textContent='Insufficient closed candles. Reload history first.';return;}
- const bars=Number.isFinite(n)?src.slice(-n):src,tot=Array(9).fill(0),pass=Array(9).fill(0),scores=[];
- const h5=[],h15=[];let i5=0,i15=0,count=0,gate=0,confl=0;
+ const bars=Number.isFinite(n)?src.slice(-n):src,tot=Array(10).fill(0),pass=Array(10).fill(0),scores=[];
+ const h5=[],h15=[],h1=[];let i5=0,i15=0,i1=0,count=0,gate=0,confl=0;
  for(let bi=0;bi<bars.length;bi++){
   const bar=bars[bi],t=bar.closeTime||bar.time+(tf==='5m'?300000:900000);
   while(i5<a5.length&&(a5[i5].closeTime||a5[i5].time+300000)<=t){h5.push(a5[i5++]);if(h5.length>240)h5.shift();}
   while(i15<a15.length&&(a15[i15].closeTime||a15[i15].time+900000)<=t){h15.push(a15[i15++]);if(h15.length>240)h15.shift();}
-  if(h5.length<30||h15.length<30)continue;
-  const r=evalBar(h5,h15);count++;scores.push(r.score);r.checks.forEach((x,i)=>{tot[i]++;if(x[2])pass[i]++;});
-  if(r.score>=8)gate++;if(r.score>=8&&r.checks[0][2]&&r.checks[4][2]&&r.align&&r.pattern===r.b15&&r.atr!==null&&r.atr>=45)confl++;
+  while(i1<a1h.length&&(a1h[i1].closeTime||a1h[i1].time+3600000)<=t){h1.push(a1h[i1++]);if(h1.length>240)h1.shift();}
+  if(h5.length<30||h15.length<30||h1.length<30)continue;
+  const r=evalBar(h5,h15,h1);count++;scores.push(r.score);r.checks.forEach((x,i)=>{tot[i]++;if(x[2])pass[i]++;});tot[9]++;if(r.h1Aligned)pass[9]++;
+  if(r.score>=8)gate++;if(r.score>=8&&r.checks[0][2]&&r.checks[4][2]&&r.align&&r.h1Aligned&&r.pattern===r.b15&&r.atr!==null&&r.atr>=45)confl++;
   if(bi%1000===0){$('wsFilters').textContent='Replay processing '+bi.toLocaleString()+' / '+bars.length.toLocaleString()+' bars…';await new Promise(resolve=>setTimeout(resolve,0));}
  }
- const names=['M15 OB proxy','OB retests proxy','M5 volume','M5 candle','M15 structure','MTF alignment','M15 FVG','Peak session','PDH/PDL'];
+ const names=['M15 OB proxy','OB retests proxy','M5 volume','M5 candle','M15 structure','MTF alignment','M15 FVG','Peak session','PDH/PDL','H1 hard gate'];
  const rows=names.map((name,i)=>({name,rate:tot[i]?pass[i]/tot[i]*100:0,p:pass[i],n:tot[i]})).sort((a,b)=>a.rate-b.rate);
  $('wsCount').textContent=count;$('wsGate').textContent=gate+' ('+(count?(gate/count*100).toFixed(1):'0')+'%)';$('wsMean').textContent=scores.length?(scores.reduce((x,y)=>x+y,0)/scores.length).toFixed(2)+'/10':'—';$('wsCandidates').textContent=confl;
  $('wsFilters').innerHTML='<b>Filter pass rates · lowest first</b>'+rows.map(x=>'<div style="padding:5px 0;border-bottom:1px solid #26364d">'+x.name+': '+x.p+'/'+x.n+' passed · '+x.rate.toFixed(1)+'% pass · '+(100-x.rate).toFixed(1)+'% reject</div>').join('')+'<p>Available window: '+new Date(bars[0].time).toISOString()+' to '+new Date(bars.at(-1).time).toISOString()+'. This is a causal screening proxy, not a full historical trade simulation or profitability result.</p>';
