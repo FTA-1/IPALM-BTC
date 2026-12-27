@@ -65,7 +65,7 @@ jobs:
           for(const item of ['riskPct>3','rr<2','leverage>125','roundDownStep']) if(!riskEngine.includes(item)) throw new Error('Missing risk engine safety: '+item);
           if(html.includes('api.binance.com/api/v3')||html.includes('stream.binance.com:9443')||html.includes('data-api.binance.vision/api/v3')) throw new Error('Spot market feed remains in Futures preview');
           if(html.includes('archive-loader.js')) throw new Error('Spot archive loader remains enabled');
-          if((html.match(/<\\/html>/g)||[]).length!==1) throw new Error('Malformed HTML tail');
+          if(html.split('</html>').length!==2) throw new Error('Malformed HTML tail');
           if(!playbook.includes('touchCount')) throw new Error('OB retest scoring missing');
           console.log('Dashboard integration checks passed.');
           NODE
