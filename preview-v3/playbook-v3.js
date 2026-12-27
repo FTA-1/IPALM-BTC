@@ -46,13 +46,13 @@ function getScore(){
  const activeObs=(obs||[]).filter(x=>!x.invalidated&&!x.fullyMitigated);
  const activeFvgs=(gaps||[]).filter(x=>!x.invalidated&&!x.filled);
  const near=(z,p,dist)=>p>=z.low-dist&&p<=z.high+dist;
- const ob=activeObs.find(z=>near(z,price,0));
+ const ob=activeObs.find(z=>z.direction===s15?.bias&&near(z,price,0));
  const touches=ob?ob.touchCount||0:0;
  const volAvg=m5.slice(-21,-1).reduce((a,c)=>a+c.volume,0)/Math.max(1,m5.slice(-21,-1).length);
  const volSpike=!!cur&&volAvg>0&&cur.volume>=volAvg*1.5;
  const trend=s15?.bias==='BULLISH'||s15?.bias==='BEARISH';
  const aligned=trend&&s5?.bias===s15.bias;
- const fvg=activeFvgs.find(z=>Math.min(Math.abs(price-z.low),Math.abs(price-z.high),Math.abs(price-(z.low+z.high)/2))<=100);
+ const fvg=activeFvgs.find(z=>z.direction===s15?.bias&&Math.min(Math.abs(price-z.low),Math.abs(price-z.high),Math.abs(price-(z.low+z.high)/2))<=100);
  const levelHeld=!!day&&m15.slice(-12).some(c=>(c.high>=day.high&&c.low<=day.high&&c.close<day.high)||(c.low<=day.low&&c.high>=day.low&&c.close>day.low));
  const items=[
   ['M15 ICT order block',2,!!ob,ob?'Price inside active M15 order block':'No active M15 OB at price'],
@@ -132,14 +132,14 @@ function render(){
  $('v3ScoreValue').textContent=q.score.toFixed(1)+'/10';
  $('v3ScoreValue').className=q.eligible?'ok':'warn';
  $('v3ScoreRaw').textContent=q.raw+'/11 raw points · normalized × 10/11';
- $('v3Session').textContent=q.sess.name+' · SAST 11:00–16:00 / 15:30–18:30';
+ $('v3Session').textContent=q.sess.name+' · London 09:00–14:00 / New York 08:30–11:30 local (DST-aware)';
  $('v3Atr').textContent=q.atr5===null?'WAIT':money(q.atr5);
  $('v3Gate').textContent=q.eligible?'SCORE PASSED · MANUAL GATES REQUIRED':'WATCH ONLY · SCORE BELOW 8';
  $('v3Gate').className='pill '+(q.eligible?'ok':'warn');
  $('v3Checklist').innerHTML=q.items.map(a=>'<div class="event '+(a[2]?'goodline':'warningline')+'">'+(a[2]?'✓':'○')+' '+a[0]+' · '+a[1]+' pt · '+a[3]+'</div>').join('');
  $('v3Asia').textContent=q.asia?'High '+money(q.asia.high)+' · Low '+money(q.asia.low)+' · '+q.asia.count+' M5 candles':'Waiting for today’s Asian-session M5 candles (00:00–08:00 UTC)';
  $('v3Patterns').textContent=q.pattern+' · M15 trend '+q.trend+' · M15/M5 '+(q.aligned?'ALIGNED':'NOT ALIGNED');
- $('v3Risk').textContent='Broker risk is NOT calculated. Binance BTCUSDT units cannot be assumed to equal Exness BTCUSD lots. Use broker contract size, tick value, volume step, spread and account currency before sizing any trade.';
+ $('v3Risk').textContent='Binance BTCUSDT USDⓈ-M linear sizing is in the PRO WORKSPACE. Quantity uses live exchange filters, stop distance and USDT risk budget; fees, funding, slippage and liquidation margin remain additional checks.';
 }
 window.drawPlaybookOverlay=drawOverlay;
 window.IPALM_V3_score=getScore;
