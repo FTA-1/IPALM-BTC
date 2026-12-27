@@ -15,8 +15,8 @@ const overlaps=(a,b)=>a.low<=b.high&&a.high>=b.low;
 
 /* Displacement + confirmed structural break + last opposing candle.
    A block ceases to be active after a distal sweep/fill or a close through it. */
-function detectOrderBlocks(interval,structure){
- const bars=V.closed(interval),vol=atr(bars),events=structure?.events||[];
+function detectOrderBlocks(interval,structure,barsOverride){
+ const bars=barsOverride||V.closed(interval),vol=atr(bars),events=structure?.events||[];
  if(!structure?.ready||!vol||bars.length<30)return{ready:false,blocks:[]};
  const blocks=[],seen=new Set();
  for(const event of events){
@@ -147,6 +147,47 @@ function liquidityPools(interval){
  }
  return{pools:pools.slice(-6),sweeps:sweeps.slice(-6)};
 }
+function structureFromBars(candles){
+ const left=3,right=3;if(!candles||candles.length<40)return{ready:false,bias:'Insufficient data',highs:[],lows:[],events:[],latestEvent:null};
+ const highs=[],lows=[];
+ for(let i=left;i<candles.length-right;i++){
+  const p=candles[i];let ih=true,il=true;
+  for(let j=i-left;j<=i+right;j++){if(j===i)continue;if(candles[j].high>=p.high)ih=false;if(candles[j].low<=p.low)il=false;}
+  if(ih){const prev=last(highs);highs.push({price:p.high,time:p.time,index:i,confirmedAt:i+right,type:!prev?'SH':p.high>prev.price?'HH':p.high<prev.price?'LH':'EQ'});}
+  if(il){const prev=last(lows);lows.push({price:p.low,time:p.time,index:i,confirmedAt:i+right,type:!prev?'SL':p.low>prev.price?'HL':p.low<prev.price?'LL':'EQ'});}
+ }
+ const biasFrom=(h,l)=>{const hh=h.slice(-2),ll=l.slice(-2);if(hh.length<2||ll.length<2)return'RANGE / UNCLEAR';if(hh[1].type==='HH'&&ll[1].type==='HL')return'BULLISH';if(hh[1].type==='LH'&&ll[1].type==='LL')return'BEARISH';return'RANGE / UNCLEAR';};
+ const brokenH=new Set(),brokenL=new Set(),events=[];
+ for(let i=1;i<candles.length;i++){
+  const eh=highs.filter(p=>p.confirmedAt<i),el=lows.filter(p=>p.confirmedAt<i),prior=biasFrom(eh,el),prev=candles[i-1],cur=candles[i];
+  const ch=eh.filter(p=>!brokenH.has(p.index)&&prev.close<=p.price&&cur.close>p.price),cl=el.filter(p=>!brokenL.has(p.index)&&prev.close>=p.price&&cur.close<p.price);
+  if(ch.length){ch.forEach(p=>brokenH.add(p.index));const level=ch.sort((a,b)=>b.price-a.price)[0];events.push({direction:'BULLISH',kind:prior==='BEARISH'?'CHoCH':prior==='BULLISH'?'BOS':'BREAK · UNCLASSIFIED',time:cur.time,index:i,price:level.price,levels:ch.length});}
+  if(cl.length){cl.forEach(p=>brokenL.add(p.index));const level=cl.sort((a,b)=>a.price-b.price)[0];events.push({direction:'BEARISH',kind:prior==='BULLISH'?'CHoCH':prior==='BEARISH'?'BOS':'BREAK · UNCLASSIFIED',time:cur.time,index:i,price:level.price,levels:cl.length});}
+ }
+ const validH=highs.filter(p=>p.confirmedAt<candles.length),validL=lows.filter(p=>p.confirmedAt<candles.length);
+ return{ready:true,bias:biasFrom(validH,validL),highs:validH,lows:validL,events,latestEvent:last(events),lastClose:last(candles)?.close};
+}
+function fvgFromBars(bars){
+ const vol=atr(bars);if(!vol||bars.length<40)return[];
+ const out=[];
+ for(let i=2;i<bars.length;i++){
+  const a=bars[i-2],c=bars[i];
+  if(a.high<c.low){const low=a.high,high=c.low;if(high-low<vol*.05)continue;let touched=false,filled=false,invalid=false;
+   for(let j=i+1;j<bars.length;j++){const b=bars[j];if(b.low<=high)touched=true;if(b.low<=low)filled=true;if(b.close<low)invalid=true;}
+   out.push({direction:'BULLISH',low,high,mid:(low+high)/2,time:c.time,index:i,mitigated:touched,filled,invalidated:invalid});
+  }
+  if(a.low>c.high){const low=c.high,high=a.low;if(high-low<vol*.05)continue;let touched=false,filled=false,invalid=false;
+   for(let j=i+1;j<bars.length;j++){const b=bars[j];if(b.high>=low)touched=true;if(b.high>=high)filled=true;if(b.close>high)invalid=true;}
+   out.push({direction:'BEARISH',low,high,mid:(low+high)/2,time:c.time,index:i,mitigated:touched,filled,invalidated:invalid});
+  }
+ }
+ return out.slice(-30).reverse();
+}
+function analyseBars(bars,interval='5m'){
+ const structure=structureFromBars(bars),orderBlocks=detectOrderBlocks(interval,structure,bars).blocks;
+ return{structure,orderBlocks,fvgs:fvgFromBars(bars),candlePatterns:candlePatterns(bars),chartPatterns:chartPatterns(structure,bars)};
+}
+window.IPALM_TECHNICAL_ENGINE_ANALYSE=analyseBars;
 V.candlePatterns=(interval)=>candlePatterns(V.closed(interval));
 V.chartPatterns=(interval)=>chartPatterns(V.structure(interval),V.closed(interval));
 V.liquidityPools=liquidityPools;
@@ -225,7 +266,7 @@ window.drawPlaybookOverlay=function(o){
   if(Number.isFinite(p.level))line(p.level,p.name+(p.confirmed?' CONFIRMED':' DEVELOPING'),p.direction==='BEARISH'?'#ff8291':p.direction==='BULLISH'?'#55d9a0':'#d6bd76',[2,3]);
  });
 };
-window.IPALM_TECHNICAL_ENGINE={version:2,detectOrderBlocks,candlePatterns,chartPatterns,liquidityPools};
+window.IPALM_TECHNICAL_ENGINE={version:2,detectOrderBlocks,candlePatterns,chartPatterns,liquidityPools,analyseBars,structureFromBars,fvgFromBars};
 if(window.IPALM_redrawChart)window.IPALM_redrawChart();
 console.info('IPALM Technical Engine v2 loaded: displacement+BOS OB, liquidity, candle and chart patterns.');
 })();
