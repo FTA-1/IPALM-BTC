@@ -123,8 +123,8 @@ function chartPatterns(structure,bars){
  }
  return out.slice(-6);
 }
-function liquidityPools(interval){
- const bars=V.closed(interval),s=V.structure(interval),vol=atr(bars)||0;
+function liquidityPools(interval,barsOverride,structureOverride){
+ const bars=barsOverride||V.closed(interval),s=structureOverride||V.structure(interval),vol=atr(bars)||0;
  if(!s?.ready)return{pools:[],sweeps:[]};
  const tol=Math.max(vol*.15,(last(bars)?.close||1)*.0003),pools=[],sweeps=[];
  for(const [side,points] of [['HIGH',s.highs],['LOW',s.lows]]){
@@ -192,7 +192,7 @@ function fvgFromBars(bars){
 }
 function analyseBars(bars,interval='5m'){
  const structure=structureFromBars(bars),orderBlocks=detectOrderBlocks(interval,structure,bars).blocks;
- return{structure,orderBlocks,fvgs:fvgFromBars(bars),candlePatterns:candlePatterns(bars),chartPatterns:chartPatterns(structure,bars)};
+ return{structure,orderBlocks,fvgs:fvgFromBars(bars),candlePatterns:candlePatterns(bars),chartPatterns:chartPatterns(structure,bars),liquidity:liquidityPools(interval,bars,structure)};
 }
 window.IPALM_TECHNICAL_ENGINE_ANALYSE=analyseBars;
 V.candlePatterns=(interval)=>candlePatterns(V.closed(interval));
