@@ -94,8 +94,20 @@ function drawOverlay(o){
    const k='O'+interval+z.time+z.low+z.high;if(seen.has(k))return;seen.add(k);zone(z,interval.toUpperCase()+' '+z.direction+' OB','#f5bd55');
   });
  });
- if(cfg.levels!==false){const d=V.previousDay();if(d){line(d.high,'PDH','#ffbd59');line(d.low,'PDL','#ffbd59');}
- const a=asiaRange();if(a){line(a.high,'ASIA H','#70aaff',[2,3]);line(a.low,'ASIA L','#70aaff',[2,3]);}}
+ if(cfg.levels!==false){
+ const m5=V.closed('5m'),d=V.previousDay();
+ if(d){
+  const nextDay=d.time+86400000,highTaken=m5.some(c=>c.time>=nextDay&&c.high>d.high),lowTaken=m5.some(c=>c.time>=nextDay&&c.low<d.low);
+  if(!highTaken)line(d.high,'PDH','#ffbd59');
+  if(!lowTaken)line(d.low,'PDL','#ffbd59');
+ }
+ const a=asiaRange();
+ if(a){
+  const today=Date.UTC(new Date().getUTCFullYear(),new Date().getUTCMonth(),new Date().getUTCDate()),afterAsia=m5.filter(c=>c.time>=today+8*3600000);
+  if(!afterAsia.some(c=>c.high>a.high))line(a.high,'ASIA H','#70aaff',[2,3]);
+  if(!afterAsia.some(c=>c.low<a.low))line(a.low,'ASIA L','#70aaff',[2,3]);
+ }
+}
  let highs=[],lows=[];if(cfg.structure!==false){const s=V.structure(selected);highs=(s?.highs||[]).filter(visible);lows=(s?.lows||[]).filter(visible);
  const trendline=(points,color,label)=>{
   if(points.length<2)return;const p1=points.at(-2),p2=points.at(-1),x1=x(p1.time),x2=x(p2.time);if(x2<=x1)return;
