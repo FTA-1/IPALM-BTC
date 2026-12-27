@@ -57,7 +57,7 @@ $('wsReplay').onclick=()=>{
   const t=bar.time+(tf==='5m'?300000:900000),c5=a5.filter(x=>x.time+300000<=t),c15=a15.filter(x=>x.time+900000<=t);
   if(c5.length<30||c15.length<30)return;
   const r=evalBar(c5,c15);count++;scores.push(r.score);r.checks.forEach((x,i)=>{tot[i]++;if(x[2])pass[i]++;});
-  if(r.score>=8)gate++;if(r.score>=8&&r.align&&r.pattern===r.b15&&r.atr!==null&&r.atr>=45)confl++;
+  if(r.score>=8)gate++;if(r.score>=8&&r.checks[0][2]&&r.checks[4][2]&&r.align&&r.pattern===r.b15&&r.atr!==null&&r.atr>=45)confl++;
  });
  const names=['M15 OB','OB retests','M5 volume','M5 candle','M15 structure','MTF alignment','M15 FVG','Peak session','PDH/PDL'];
  const rows=names.map((name,i)=>({name,rate:tot[i]?pass[i]/tot[i]*100:0,p:pass[i],n:tot[i]})).sort((a,b)=>a.rate-b.rate);
@@ -66,9 +66,13 @@ $('wsReplay').onclick=()=>{
 };
 async function performance(){
  const el=$('wsPerformance');try{if(typeof getAllSignals!=='function'){el.textContent='Journal API unavailable.';return;}
- const a=await getAllSignals(),done=a.filter(x=>['WIN','LOSS'].includes(x.outcome)),w=done.filter(x=>x.outcome==='WIN'),l=done.filter(x=>x.outcome==='LOSS'),wr=done.length?w.length/done.length*100:null;
- const exp=done.length?done.reduce((s,x)=>s+(x.outcome==='WIN'?Number(x.plannedRR||0):-1),0)/done.length:null;
- el.textContent=a.length+' records · '+done.length+' completed · '+(wr===null?'Win rate unavailable':wr.toFixed(1)+'% win rate')+' · '+(exp===null?'Expectancy unavailable':exp.toFixed(2)+' modelled R/signal')+' · '+w.length+' wins / '+l.length+' losses. Manual outcomes; not broker P/L.';
+ const a=await getAllSignals(),done=a.filter(x=>['WIN','LOSS'].includes(x.outcome)).sort((x,y)=>(x.candleTime||x.createdAt)-(y.candleTime||y.createdAt));
+ const w=done.filter(x=>x.outcome==='WIN'),l=done.filter(x=>x.outcome==='LOSS'),wr=done.length?w.length/done.length*100:null;
+ const winR=w.reduce((s,x)=>s+Math.max(0,Number(x.plannedRR)||0),0),lossR=l.length,exp=done.length?(winR-lossR)/done.length:null,pf=lossR?winR/lossR:(winR?Infinity:null);
+ let equity=0,peak=0,maxDD=0,streak=0,maxStreak=0;const bySession={};
+ done.forEach(x=>{const r=x.outcome==='WIN'?Math.max(0,Number(x.plannedRR)||0):-1;equity+=r;peak=Math.max(peak,equity);maxDD=Math.max(maxDD,peak-equity);streak=x.outcome==='LOSS'?streak+1:0;maxStreak=Math.max(maxStreak,streak);const k=x.session||'UNSPECIFIED';bySession[k]=bySession[k]||{n:0,w:0};bySession[k].n++;if(x.outcome==='WIN')bySession[k].w++;});
+ const sessions=Object.keys(bySession).map(k=>k+': '+bySession[k].w+'/'+bySession[k].n+' wins ('+(bySession[k].w/bySession[k].n*100).toFixed(1)+'%)').join(' · ');
+ el.textContent=a.length+' records · '+done.length+' completed · '+(wr===null?'Win rate unavailable':wr.toFixed(1)+'% win rate')+' · '+(exp===null?'Expectancy unavailable':(exp>=0?'+':'')+exp.toFixed(2)+' modelled R/signal')+' · PF '+(pf===null?'—':pf===Infinity?'∞':pf.toFixed(2))+' · max drawdown '+maxDD.toFixed(2)+'R · max loss streak '+maxStreak+' · '+w.length+' wins / '+l.length+' losses. Sessions: '+(sessions||'not recorded')+'.';
  }catch(e){el.textContent='Journal read failed: '+e.message;}}
 $('wsRefresh').onclick=performance;performance();
 if(window.IPALM_redrawChart)window.IPALM_redrawChart();
