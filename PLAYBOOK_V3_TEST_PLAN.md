@@ -1,63 +1,49 @@
-# IPALM-BTC Playbook v3 dashboard test plan
+# IPALM-BTC USDⓈ-M Futures dashboard v3.1 — acceptance plan
 
-## Build scope
-- Strategy reference: BTCUSD Scalping Playbook v3.0, dated 2026-12-22.
-- Primary analysis timeframe: M15.
-- Entry confirmation timeframe: M5, using closed candles only.
-- Market feed: Binance USDⓈ-M Futures BTCUSDT perpetual reference data; it is not Exness BTCUSD execution data.
-- No broker login, private account data, order placement, or automated execution.
+## Market and safety scope
+- Primary market: Binance USDⓈ-M Futures BTCUSDT perpetual.
+- REST history/ticker: Binance Futures API; live streams: Binance Futures WebSocket.
+- This is a public reference feed, not a connected Binance account and not Exness BTCUSD.
+- No API keys, account balance lookup, order placement or automated execution.
+- main remains unchanged. All work is isolated on playbook-v3-dashboard pending review.
 
-## Normalized confluence score
-The playbook's nine weights add to 11, despite its stated 10-point maximum. The dashboard preserves the listed weights and normalizes them:
-score = raw_points / 11 * 10.
-Eligibility threshold: score >= 8.0/10 (raw integer score >= 9/11).
+## Live technical analysis
+- M5/M15/H1 closed-candle structure, directional alignment and BOS/CHoCH events.
+- Displacement + directional close confirmation before an OB is created from the last opposing candle.
+- OB states distinguish touched, fully mitigated and invalidated; invalid/fully mitigated zones are excluded from active overlays.
+- FVG zones track touch, full fill and invalidation.
+- Previous UTC day high/low and Asian range (00:00–08:00 UTC) are drawn.
+- Swing trendline candidates, double tops/bottoms, head-and-shoulders, inverse H&S, ascending/descending/symmetrical triangles, wedges, channels and bull/bear flag candidates are annotated. These are rule-based candidates, not guaranteed pattern classifications.
+- Closed-candle recognition includes doji, marubozu, pin bar, hammer, shooting star, engulfing, inside bar, tweezer, piercing/dark-cloud, harami, morning/evening star and three-soldier/crow patterns.
+- Nine scoring weights are normalized: score = raw / 11 × 10; score gate = 8/10. H1/M15/M5 and other playbook gates still require validation on actual phone charts.
 
-Weights:
-1. M15 ICT order block at current price: 2
-2. Two or more later touches of that OB zone: 1
-3. M5 volume >= 1.5 times the previous 20 closed M5 candle mean: 1
-4. M5 Pin Bar or Marubozu: 2
-5. M15 directional structure: 1
-6. M15/M5 directional alignment: 1
-7. Active M15 FVG within $100 of current price: 1
-8. London or New York playbook window: 1
-9. Previous UTC day high/low retest and rejection: 1
+## Signal levels and sizing
+- Signal stop is based on the latest confirmed M5 swing with an ATR buffer.
+- Target uses the nearest structural target only when it is at least 2R; otherwise it projects the minimum 2R target.
+- Signal is not saved if a confirmed structural stop cannot be calculated.
+- Position sizer fetches BTCUSDT exchangeInfo on load and reads PRICE_FILTER, LOT_SIZE, MARKET_LOT_SIZE and MIN_NOTIONAL.
+- User wallet default: 31 USDT; risk default: 1%; risk cap: 3%.
+- Binance BTCUSDT maximum leverage shown in the calculator is capped at 125×; the previously requested 400× is not supported by Binance's published BTCUSDT leverage guidance.
+- Sizer rounds down risk-sized quantity, checks minimum quantity and minimum notional, and rejects a trade if the exchange minimum would exceed the risk budget.
+- Margin is an estimate only; fees, funding, slippage, maintenance margin, liquidation price and actual available balance are not included.
 
-## Implemented chart annotations
-- Active, unfilled M15 FVG zones.
-- Active, unmitigated M15 order-block candidate zones.
-- Previous UTC day high and low.
-- Current UTC day's Asian-session high/low, measured from 00:00 to 08:00 UTC from closed M5 candles.
-- Candidate trendlines from the latest two visible confirmed swing highs and lows.
-- Developing/confirmed double-top and double-bottom annotations from confirmed pivots and an intervening neckline.
+## Journal performance analytics
+- Manual WIN/LOSS outcomes only.
+- Maximum winning and losing streaks, win rate, average planned winner R, modelled expectancy, profit factor, best tagged setup (minimum three completed trades), and modelled 50% drawdown probability over 100 resampled trades.
+- Risk estimate requires at least 20 completed outcomes and assumes outcomes are independent, full planned TP/SL, and current fixed-fractional risk. It is not a broker liquidation calculation or guarantee.
 
-## Signal gate
-A journal signal is recorded only after:
-- Data integrity is valid.
-- Normalized score is >= 8/10.
-- Current time is inside a playbook peak session.
-- M5 ATR(14) is >= $45.
-- M15 and M5 direction agree.
-- Current price is inside an active M15 OB.
-- Latest closed M5 candle is a directional Pin Bar or Marubozu matching the M15 bias.
+## Historical replay limitation
+- The 2026 Futures archive is paused. GitHub Actions received HTTP 451 from Binance Futures API.
+- Raw Binance Vision archives are not embedded or redistributed in this public repository. Binance's 21 December 2026 dataset FAQ distinguishes personal own-funds research from commercial use and raw-data redistribution; commercial deployment needs separate licensing review.
+- No historical backtest performance is claimed until a permitted source is available and entries, exits, fees, funding and slippage are simulated consistently.
 
-Reference levels: $200 BTC-price stop distance and $400 target distance (0.01 BTC reference contract). A $220 stop is not automatically selected because live Exness spread is unavailable.
-
-## Manual-only gates / known limitations
-- Exness spread, news calendar, free margin, account balance, open positions, and broker symbol specifications are not available from Binance public data.
-- The operator must manually verify spread <= $0.15, avoid high-impact news +/-15 minutes, keep only one open position, respect daily loss/win limits, wait 15-20 minutes between trades, close within 90 minutes if neither 1R nor SL is reached, and avoid overnight holding.
-- Daily trade limits and actual account P/L cannot be authoritatively enforced without broker data.
-- Trendlines and double-top/bottom labels are deterministic candidates, not discretionary chart certification. More complex patterns (triangles, wedges, flags, channels) are not implemented in this first test build.
-- The playbook's published accuracy and account-growth claims are not validated by this dashboard.
-
-## Acceptance tests
-1. Open the branch dashboard and verify price/candles continue to update.
-2. Switch M5 and M15; confirm chart overlays redraw without console errors.
-3. Verify PDH/PDL use the previous completed Binance UTC daily candle.
-4. Verify Asian high/low only use today's closed M5 candles from 00:00-08:00 UTC.
-5. Verify FVG/OB zones appear only after their creation candles close and change state after mitigation/fill/invalidation.
-6. Verify confluence score is always raw/11 * 10 and never exceeds 10.0.
-7. Verify scores below 8.0 remain WATCH ONLY.
-8. Verify no journal signal is saved outside session, below ATR minimum, without M15/M5 alignment, without qualifying M5 candle, or without active M15 OB.
-9. Confirm signal journal stores strategyVersion BTCUSD-PLAYBOOK-v3.0, score, pattern, fixed $200 SL and $400 TP distances.
-10. Confirm the live main branch remains unchanged until test results are reviewed.
+## Required acceptance before merge
+1. Open the branch dashboard on Samsung Chrome and capture screenshots of the top, chart overlays, position sizer and research analytics.
+2. Confirm live ticker, M5/M15/H1 candles, reconnect and stale-data blocking.
+3. Confirm all overlays draw and redraw when timeframe changes without console errors.
+4. Verify OBs appear only after displacement+BOS and disappear only when fully mitigated or invalidated.
+5. Verify the calculator with 31 USDT, 1% risk, 125× max leverage, and $200/$400 distances. It must reject the exchange-minimum quantity if that exceeds the 1% risk cap.
+6. Verify changing stop distance, risk percentage and LONG/SHORT updates the quantity and SL/TP references.
+7. Verify every saved signal has structural stop, target >=2R, setup type and market metadata.
+8. Complete at least 50 paper-trade outcomes before treating performance statistics as meaningful.
+9. Do not merge to main or use live funds until phone/browser tests and strategy validation are completed.
