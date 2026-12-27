@@ -46,7 +46,7 @@ function evalBar(c5,c15){
  const ob=!!prev&&c.close>=prev.low&&c.close<=prev.high;
  const touches=!!prev&&c15.slice(-7).filter(x=>x.low<=prev.high&&x.high>=prev.low).length>=2;
  const fvg=c15.slice(-30).some((x,i,a)=>i>=2&&((a[i-2].high<a[i].low&&Math.abs(c.close-(a[i-2].high+a[i].low)/2)<=100)||(a[i-2].low>a[i].high&&Math.abs(c.close-(a[i-2].low+a[i].high)/2)<=100)));
- const d=new Date(c.time),m=d.getUTCHours()*60+d.getUTCMinutes(),session=(m>=420&&m<960)||(m>=780&&m<1140);
+ const d=new Date(c.time),mins=zone=>{const p=new Intl.DateTimeFormat('en-GB',{timeZone:zone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(d);return Number(p.find(x=>x.type==='hour').value)*60+Number(p.find(x=>x.type==='minute').value);},session=(mins('Europe/London')>=540&&mins('Europe/London')<840)||(mins('America/New_York')>=510&&mins('America/New_York')<690);
  const day=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()),today=c15.filter(x=>x.time>=day),yesterday=c15.filter(x=>x.time>=day-86400000&&x.time<day);
  const hi=yesterday.length?Math.max(...yesterday.map(x=>x.high)):null,lo=yesterday.length?Math.min(...yesterday.map(x=>x.low)):null;
  const level=hi!==null&&today.slice(-12).some(x=>(x.high>=hi&&x.close<hi)||(x.low<=lo&&x.close>lo));
@@ -56,7 +56,7 @@ function evalBar(c5,c15){
 }
 $('wsReplay').onclick=()=>{
  if(!V){$('wsFilters').textContent='Data bridge unavailable.';return;}
- const tf=$('wsReplayTF').value,n=+$('wsReplayBars').value,a5=V.closed('5m'),a15=V.closed('15m'),src=tf==='5m'?a5:a15;
+ const tf=$('wsReplayTF').value,n=+$('wsReplayBars').value,a5=window.IPALM_ARCHIVE?.m5||V.closed('5m'),a15=window.IPALM_ARCHIVE?.m15||V.closed('15m'),src=tf==='5m'?a5:a15;
  if(src.length<50){$('wsFilters').textContent='Insufficient closed candles. Reload history first.';return;}
  const bars=Number.isFinite(n)?src.slice(-n):src,tot=Array(9).fill(0),pass=Array(9).fill(0),scores=[];
  const h5=[],h15=[];let i5=0,i15=0,count=0,gate=0,confl=0;
