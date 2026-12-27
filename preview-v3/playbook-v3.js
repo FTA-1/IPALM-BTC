@@ -111,7 +111,7 @@ function drawOverlay(o){
  let highs=[],lows=[];if(cfg.structure!==false){const s=V.structure(selected);highs=(s?.highs||[]).filter(visible);lows=(s?.lows||[]).filter(visible);
  const trendline=(points,color,label)=>{
   if(points.length<2)return;const p1=points.at(-2),p2=points.at(-1),x1=x(p1.time),x2=x(p2.time);if(x2<=x1)return;
-  const slope=(p2.price-p1.price)/(x2-x1),endPrice=p2.price+slope*(width-x2);
+  const slope=(p2.price-p1.price)/(x2-x1),endPrice=p2.price+slope*(plotRight-x2);
   ctx.save();ctx.strokeStyle=color;ctx.lineWidth=1.7;ctx.setLineDash([6,3]);ctx.beginPath();ctx.moveTo(x1,y(p1.price));ctx.lineTo(plotRight,y(endPrice));ctx.stroke();
   ctx.setLineDash([]);ctx.fillStyle=color;ctx.font='bold 10px system-ui';ctx.fillText(label,Math.min(plotRight-72,x2+4),Math.max(12,Math.min(height-8,y(p2.price)-7)));ctx.restore();
  };
