@@ -29,6 +29,7 @@ async function refreshBinanceContractFilters(){
  }catch(error){$('wsRiskMsg').textContent='Using last verified Binance BTCUSDT perpetual defaults (0.001 BTC step/minimum, 50 USDT notional, 0.10 price tick). Live filter refresh failed: '+error.message;}
 }
 refreshBinanceContractFilters();
+$('wsUseLivePrice').onclick=()=>{const live=Number(V?.price?.());if(Number.isFinite(live)&&live>0){$('wsEntry').value=live.toFixed(2);savePrefs();$('wsCalc').click();}else $('wsRiskMsg').textContent='No fresh Binance Futures ticker is available yet.';};
 $('wsTF').value=$('tf').value;
 const PREF_KEY='IPALM_WORKSPACE_PREFS_V1';
 const prefIds=['wsBroker','wsBalance','wsRiskPct','wsEntry','wsStop','wsTarget','wsLeverage','wsBars','wsTF','wsReplayTF','wsReplayBars'];
@@ -49,10 +50,12 @@ $('wsCalc').onclick=()=>{
  const budget=bal*pct/100,stopDistance=Math.abs(e-s),rewardDistance=Math.abs(t-e),rr=rewardDistance/stopDistance;
  if(rr<2){['wsCash','wsLots','wsLoss'].forEach(id=>$(id).textContent='—');$('wsRR').textContent=rr.toFixed(2)+':1';$('wsRiskMsg').textContent='REJECTED: minimum reward-to-risk is 2:1. No quantity is approved.';return;}
  const rawQty=budget/stopDistance,qty=Math.floor((rawQty+1e-12)/step)*step,notional=qty*e,loss=qty*stopDistance,margin=notional/lev;
+ const minByNotional=Math.ceil((minNotional/e)/step-1e-12)*step,minValidQty=Math.max(minQty,minByNotional),minLoss=minValidQty*stopDistance,minRiskPct=minLoss/bal*100;
  $('wsCash').textContent=budget.toFixed(4)+' USDT';$('wsRR').textContent=rr.toFixed(2)+':1';
- if(qty<minQty||notional<minNotional){$('wsLots').textContent='NO VALID SIZE';$('wsLoss').textContent='—';$('wsRiskMsg').textContent='REJECTED: risk budget permits '+rawQty.toFixed(6)+' BTC, below Binance minimum 0.001 BTC or $50 notional. Never round quantity up.';return;}
+ $('wsMinRisk').textContent=minValidQty.toFixed(3)+' BTC · '+minLoss.toFixed(4)+' USDT ('+minRiskPct.toFixed(2)+'%)';
+ if(qty<minQty||notional<minNotional){$('wsLots').textContent='NO VALID SIZE';$('wsLoss').textContent='—';$('wsRiskMsg').textContent='REJECTED: your risk budget permits '+rawQty.toFixed(6)+' BTC. Smallest exchange-valid size is '+minValidQty.toFixed(3)+' BTC and risks '+minLoss.toFixed(4)+' USDT ('+minRiskPct.toFixed(2)+'% of wallet), above your '+pct.toFixed(2)+'% risk cap. Never round quantity up. Binance BTCUSDT leverage cannot be set to 400×; published maximum is 125×.';return;}
  $('wsLots').textContent=qty.toFixed(3)+' BTC';$('wsLoss').textContent=loss.toFixed(4)+' USDT';
- $('wsRiskMsg').textContent='VALID SIZE · approx. initial margin '+margin.toFixed(2)+' USDT at '+lev+'×. Linear USDT-M P&L estimate; excludes fees, funding, spread, slippage, liquidation buffer and maintenance margin. Confirm live exchange filters before any order.';
+ $('wsRiskMsg').textContent='VALID SIZE · approx. initial margin '+margin.toFixed(2)+' USDT at '+lev+'×. Linear USDT-M P&L estimate; excludes fees, funding, spread, slippage, liquidation buffer and maintenance margin. Binance maximum is 125×, not 400×. Confirm account-specific leverage and margin in Binance before any order.';
 };
 function atr(a,n){if(a.length<n+1)return null;let z=0;for(let i=a.length-n;i<a.length;i++){const c=a[i],p=a[i-1];z+=Math.max(c.high-c.low,Math.abs(c.high-p.close),Math.abs(c.low-p.close));}return z/n;}
 function bias(a){const h=[],l=[];for(let i=3;i<a.length-3;i++){let x=true,y=true;for(let j=i-3;j<=i+3;j++){if(i===j)continue;if(a[j].high>=a[i].high)x=false;if(a[j].low<=a[i].low)y=false;}if(x)h.push(a[i].high);if(y)l.push(a[i].low);}if(h.length<2||l.length<2)return'RANGE';return h.at(-1)>h.at(-2)&&l.at(-1)>l.at(-2)?'BULLISH':h.at(-1)<h.at(-2)&&l.at(-1)<l.at(-2)?'BEARISH':'RANGE';}
