@@ -801,7 +801,11 @@ function analyseOrderBlocks(interval,structure){
   for(const event of events){
     if(event.kind==='BREAK · UNCLASSIFIED')continue;
     const i=event.index,c=candles[i];
-    if(!c||Math.abs(c.close-c.open)<volatility*CONFIG.displacementAtr)continue;
+    if(!c)continue;
+    const body=Math.abs(c.close-c.open),range=c.high-c.low;
+    const closeLocation=range>0?(c.close-c.low)/range:0.5;
+    const directionalClose=event.direction==='BULLISH'?closeLocation>=0.75:closeLocation<=0.25;
+    if(body<volatility*CONFIG.displacementAtr||!directionalClose)continue;
     let origin=-1;
     for(let j=i-1;j>=Math.max(0,i-6);j--){
       const candidate=candles[j];
@@ -812,14 +816,18 @@ function analyseOrderBlocks(interval,structure){
     const base=candles[origin];
     // Mitigation/invalidation starts only after the structure-break candle.
     const postBreak=candles.slice(i+1);
-    const mitigated=postBreak.some(x=>x.low<=base.high&&x.high>=base.low);
+    const touched=postBreak.some(x=>x.low<=base.high&&x.high>=base.low);
+    const mitigated=event.direction==='BULLISH'
+      ?postBreak.some(x=>x.low<=base.low)
+      :postBreak.some(x=>x.high>=base.high);
     const invalidated=event.direction==='BULLISH'
       ?postBreak.some(x=>x.close<base.low)
       :postBreak.some(x=>x.close>base.high);
     blocks.push({
       direction:event.direction,low:base.low,high:base.high,time:base.time,
-      breakTime:event.time,displacement:Math.abs(c.close-c.open)/volatility,
-      mitigated,invalidated
+      breakTime:event.time,displacement:body/volatility,
+      touched,mitigated,invalidated,
+      touchCount:postBreak.filter(x=>x.low<=base.high&&x.high>=base.low).length
     });
   }
   return {ready:true,blocks:blocks.slice(-12).reverse()};
