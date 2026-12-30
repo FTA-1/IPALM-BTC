@@ -545,6 +545,7 @@ function setupChartInteractions(){
  $('chartZoomOut').onclick=()=>{chartView.userAdjusted=true;chartView.bars=Math.min(250,Math.round(chartView.bars*1.28));drawChart();};
  $('chartReset').onclick=()=>{chartView.userAdjusted=false;chartView.bars=Math.max(20,Math.min(250,Number(window.IPALM_WORKSPACE_CONFIG?.bars)||70));chartView.priceShift=0;setChartFollow(true);drawChart();};
  $('chartLive').onclick=()=>{setChartFollow(true);chartView.priceShift=0;drawChart();};
+ $('chartOverlay').onclick=()=>{chartOverlayEnabled=!chartOverlayEnabled;$('chartOverlay').textContent=chartOverlayEnabled?'ANALYSIS · ON':'ANALYSIS · OFF';drawChart();};
  let pointers=new Map(),lastX=0,lastY=0,pinchStart=0,pinchBars=70;
  canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===1){lastX=e.clientX;lastY=e.clientY;}if(pointers.size===2){const p=[...pointers.values()];pinchStart=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);pinchBars=chartView.bars;}});
  canvas.addEventListener('pointermove',e=>{
