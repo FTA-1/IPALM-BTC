@@ -532,7 +532,7 @@ function drawChart(){
  ctx.fillStyle='#a9bad0';ctx.font='11px system-ui';ctx.fillText('VOL',8,volumeTop+12);
  for(let j=0;j<5;j++){const i=Math.min(data.length-1,Math.round(j*(data.length-1)/4)),c=data[i];if(!c)continue;const x=plotLeft+(i+.5)*step,label=new Date(c.time).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});ctx.textAlign=j===0?'left':j===4?'right':'center';ctx.fillText(label,x,height-7);}
  ctx.textAlign='left';
- if(chartOverlayEnabled&&window.drawPlaybookOverlay)window.drawPlaybookOverlay({ctx,data,width,height,low,high,y,plotLeft,plotRight});
+ if(chartOverlayEnabled&&window.drawPlaybookOverlay)window.drawPlaybookOverlay({ctx,data,width,height,low,high,y,plotLeft,plotRight,step});
  // Latest price marker is always clear and visually distinct.
  const live=S.price||lastPrice;if(live>=low&&live<=high){const yy=y(live);ctx.save();ctx.strokeStyle='#f5bd55';ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(plotLeft,yy);ctx.lineTo(plotRight,yy);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#f5bd55';ctx.font='bold 11px system-ui';ctx.fillText('LIVE $'+fmt(live),plotRight+8,Math.max(12,yy-6));ctx.restore();}
  $('candleCount').textContent='Showing '+data.length+' of '+arr.length+' candles';
