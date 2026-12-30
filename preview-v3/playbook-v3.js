@@ -69,8 +69,8 @@ function getScore(){
  return {items,raw,score,eligible:score>=8,ob,fvg,pattern,patternDirection,atr5,day,asia,sess,trend:s15?.bias||'UNKNOWN',aligned,price};
 }
 function drawOverlay(o){
- const {ctx,data,width,height,low,high,y,plotLeft=62,plotRight=width-88}=o;if(!data.length)return;
- const first=data[0].time,last=data.at(-1).time,x=t=>plotLeft+clamp((t-first)/Math.max(1,last-first),0,1)*(plotRight-plotLeft);
+ const {ctx,data,width,height,low,high,y,plotLeft=62,plotRight=width-88,step}=o;if(!data.length)return;
+ const first=data[0].time,last=data.at(-1).time,barStep=step||((plotRight-plotLeft)/(data.length+Math.max(8,Math.round(data.length*.8)))),x=t=>plotLeft+barStep*.5+clamp((t-first)/Math.max(1,last-first),0,1)*(data.length-1)*barStep;
  const visible=p=>p&&p.time>=first&&p.time<=last;
  const zone=(z,label,color)=>{
   if(!z||z.high<low||z.low>high)return;
