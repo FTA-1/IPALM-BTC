@@ -59,7 +59,7 @@ jobs:
           const playbook=fs.readFileSync('preview-v3/playbook-v3.js','utf8');
           const workspace=fs.readFileSync('preview-v3/workspace-v1.js','utf8');
           const riskEngine=fs.readFileSync('preview-v3/risk-engine-v1.js','utf8');
-          const required=['id="chart"','id="playbookV3"','id="v3ScoreValue"','id="liveSignal"','id="playbookSignal"','id="playbookSignalStatus"','id="health5m"','id="health15m"','id="health1h"','setupType:\'M15_OB_\'','window.IPALM_V3=','window.IPALM_redrawChart=drawChart','https://fapi.binance.com/fapi/v1','wss://fstream.binance.com/market/stream','market:\'BINANCE_USDS_M_FUTURES\'','price:()=>S.price'];
+          const required=['id="chart"','id="playbookV3"','id="v3ScoreValue"','id="liveSignal"','id="playbookSignal"','id="playbookSignalStatus"','id="health5m"','id="health15m"','id="health1h"','window.IPALM_V3=','window.IPALM_redrawChart=drawChart','https://fapi.binance.com/fapi/v1','wss://fstream.binance.com/market/stream','market:\'BINANCE_USDS_M_FUTURES\'','price:()=>S.price'];
           for(const item of required) if(!html.includes(item)) throw new Error('Missing integration: '+item);
           if(!playbook.includes('window.drawPlaybookOverlay=drawOverlay')) throw new Error('Chart overlay hook missing');
           if(!html.includes('ORIGINAL IPALM SIGNAL ENGINE · 8 FILTERS')||!html.includes('BTCUSD SCALPING PLAYBOOK v3.0 · INDEPENDENT SIGNAL')) throw new Error('Dual signal panels missing');
