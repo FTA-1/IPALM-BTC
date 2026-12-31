@@ -5,7 +5,7 @@ global.Date=FixedDate;global.setInterval=()=>0;
 const ids=['scalpSignal','scalpStatus','scalpSide','scalpScore','scalpSession','scalpAtr','scalpEntry','scalpSL','scalpTP','scalpChecks','scalpReason'];
 const els=Object.fromEntries(ids.map(id=>[id,{textContent:'',innerHTML:'',className:''}]));
 global.document={getElementById:id=>els[id]||null};
-const bars=(n,vol=1)=>Array.from({length:n},(_,i)=>({time:fixed-i*300000,closeTime:fixed-i*300000+299999,open:50000,high:50040,low:49960,close:50010,volume:i===n-1?vol:1}));
+const bars=(n,vol=1)=>Array.from({length:n},(_,i)=>({time:fixed-i*300000,closeTime:fixed-i*300000+299999,open:trend==='BULLISH'?50000:50020,high:50040,low:49960,close:50010,volume:i===n-1?vol:1}));
 let trend='BULLISH';
 global.window={
  IPALM_TECHNICAL_ENGINE_ANALYSE:(a)=>({structure:{bias:trend}}),
