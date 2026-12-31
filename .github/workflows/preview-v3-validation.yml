@@ -6,6 +6,9 @@ on:
       - "preview-v3/**"
       - ".github/workflows/preview-v3-validation.yml"
       - ".github/scripts/test_technical_engine.cjs"
+      - ".github/scripts/test_risk_engine.cjs"
+      - ".github/scripts/test_futures_dashboard_browser.cjs"
+      - ".github/scripts/test_dual_signal_integration.cjs"
   workflow_dispatch:
 
 permissions:
@@ -17,27 +20,37 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
           node-version: 22
-
       - name: Check standalone JavaScript syntax
         run: |
           node --check preview-v3/playbook-v3.js
           node --check preview-v3/research-analytics.js
           node --check preview-v3/workspace-v1.js
-          node --check preview-v3/archive-loader.js
+          node --check preview-v3/risk-engine-v1.js
           node --check preview-v3/technical-engine-v2.js
           node --check .github/scripts/test_technical_engine.cjs
           node .github/scripts/test_technical_engine.cjs
-
+          node --check .github/scripts/test_risk_engine.cjs
+          node .github/scripts/test_risk_engine.cjs
+          node --check .github/scripts/test_futures_dashboard_browser.cjs
+          node --check .github/scripts/test_dual_signal_integration.cjs
+          node .github/scripts/test_dual_signal_integration.cjs
       - name: Extract and check dashboard JavaScript
         run: |
-          node -e "const fs=require('fs');const h=fs.readFileSync('preview-v3/index.html','utf8');const m=h.match(/<script>([\\s\\S]*?)<\\/script>/i);if(!m)throw new Error('Inline dashboard script not found');fs.writeFileSync('/tmp/ipalmbtc-dashboard.js',m[1]);"
+          node -e "const fs=require('fs');const h=fs.readFileSync('preview-v3/index.html','utf8');const a=h.indexOf('<script>')+8,b=h.indexOf('</script>',a);if(a<8||b<a)throw new Error('Inline dashboard JavaScript not found');fs.writeFileSync('/tmp/ipalmbtc-dashboard.js',h.slice(a,b));"
           node --check /tmp/ipalmbtc-dashboard.js
-
+      - name: Install Chromium browser test
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Run mobile viewport browser smoke
+        run: |
+          python -m http.server 4173 --bind 127.0.0.1 > /tmp/ipalmbtc-http.log 2>&1 &
+          sleep 2
+          node .github/scripts/test_futures_dashboard_browser.cjs
       - name: Check required dashboard integration points
         run: |
           node --input-type=module <<'NODE'
@@ -45,20 +58,20 @@ jobs:
           const html=fs.readFileSync('preview-v3/index.html','utf8');
           const playbook=fs.readFileSync('preview-v3/playbook-v3.js','utf8');
           const workspace=fs.readFileSync('preview-v3/workspace-v1.js','utf8');
-          const required=[
-            'id="chart"','id="playbookV3"','id="v3ScoreValue"',
-            'id="health5m"','id="health15m"','id="health1h"',
-            'setupType:\'M15_OB_\'',
-            'window.IPALM_V3=','window.IPALM_redrawChart=drawChart','H1 direction does not agree with M15 trend',
-            'src="./playbook-v3.js?v=20261227-6"','src="./research-analytics.js?v=20261227-4"','src="./workspace-v1.js?v=20261227-9"','src="./archive-loader.js?v=20261227-3"','src="./technical-engine-v2.js?v=20261227-7"'
-          ];
+          const riskEngine=fs.readFileSync('preview-v3/risk-engine-v1.js','utf8');
+          const required=['id="chart"','id="playbookV3"','id="v3ScoreValue"','id="liveSignal"','id="playbookSignal"','id="playbookSignalStatus"','id="health5m"','id="health15m"','id="health1h"','window.IPALM_V3=','window.IPALM_redrawChart=drawChart','https://fapi.binance.com/fapi/v1','wss://fstream.binance.com/market/stream','market:\'BINANCE_USDS_M_FUTURES\'','price:()=>S.price'];
           for(const item of required) if(!html.includes(item)) throw new Error('Missing integration: '+item);
           if(!playbook.includes('window.drawPlaybookOverlay=drawOverlay')) throw new Error('Chart overlay hook missing');
+          if(!html.includes('ORIGINAL IPALM SIGNAL ENGINE · 8 FILTERS')||!html.includes('BTCUSD SCALPING PLAYBOOK v3.0 · INDEPENDENT SIGNAL')) throw new Error('Dual signal panels missing');
+          for(const item of ['id="chartOverlay"','chartOverlayEnabled=false','futureSlots=Math.max(8,Math.round(data.length*.8))','plotLeft+(i+.5)*step','plotRight+8,Math.max(12,yy-6)']) if(!html.includes(item)) throw new Error('Missing clean centred chart feature: '+item);
+          if(!playbook.includes('barStep=step||')) throw new Error('Analysis overlays are not aligned to centred candle positions');
           const technical=fs.readFileSync('preview-v3/technical-engine-v2.js','utf8');
           if(!technical.includes('CHoCH')||!technical.includes('fullyMitigated')||!technical.includes('liquidityPools')) throw new Error('Technical engine integration missing');
-          for(const item of ['BINANCE BTCUSDT PERPETUAL','refreshBinanceContractFilters','pct<=3','rr<2','Risk-of-ruin','allHardGates:hardChecks.every','M15 liquidity sweep','Recent M15 BOS / CHoCH','M5 same-direction FVG / OB']) if(!workspace.includes(item)) throw new Error('Missing workspace feature: '+item);
-          if((html.match(/<\/html>/g)||[]).length!==1) throw new Error('Malformed duplicate HTML document tail');
-          if(!playbook.includes('touchCount')) throw new Error('Order-block retest scoring missing');
-          if(playbook.includes('0.01 BTC × $200')) throw new Error('Unsafe assumed broker-risk text remains');
+          for(const item of ['BINANCE BTCUSDT PERPETUAL','refreshBinanceContractFilters','MARKET_LOT_SIZE','filtersVerified','wsMinRisk','wsUseLivePrice','Risk-of-ruin','allHardGates:hardChecks.every','M15 liquidity sweep','Recent M15 BOS / CHoCH','M5 same-direction FVG / OB']) if(!workspace.includes(item)) throw new Error('Missing workspace feature: '+item);
+          for(const item of ['riskPct>3','rr<2','leverage>125','roundDownStep']) if(!riskEngine.includes(item)) throw new Error('Missing risk engine safety: '+item);
+          if(html.includes('api.binance.com/api/v3')||html.includes('stream.binance.com:9443')||html.includes('data-api.binance.vision/api/v3')) throw new Error('Spot market feed remains in Futures preview');
+          if(html.includes('archive-loader.js')) throw new Error('Spot archive loader remains enabled');
+          if(html.split('</html>').length!==2) throw new Error('Malformed HTML tail');
+          if(!playbook.includes('touchCount')) throw new Error('OB retest scoring missing');
           console.log('Dashboard integration checks passed.');
           NODE
