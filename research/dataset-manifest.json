@@ -1,0 +1,95 @@
+{
+  "dataset_id": "BTCUSDT_SPOT_M5_2026_V1",
+  "provider": "Binance Public Spot Market Data API",
+  "symbol": "BTCUSDT",
+  "market_type": "SPOT",
+  "source_endpoint": "https://data-api.binance.vision/api/v3/klines",
+  "base_timeframe": "5m",
+  "timezone": "UTC",
+  "timestamp_unit": "milliseconds",
+  "first_open_time_utc": "2026-01-01T00:00:00.000Z",
+  "last_open_time_utc": "2026-12-20T23:55:00.000Z",
+  "last_close_time_utc": "2026-12-20T23:59:59.999Z",
+  "end_exclusive_utc": "2026-12-21T00:00:00.000Z",
+  "total_m5_candles": 101952,
+  "expected_candles_per_day": 288,
+  "monthly_partitions": [
+    {
+      "month": "2026-01",
+      "file": "research/data/btcusdt-spot-m5-2026-01.csv",
+      "rows": 8928
+    },
+    {
+      "month": "2026-02",
+      "file": "research/data/btcusdt-spot-m5-2026-02.csv",
+      "rows": 8064
+    },
+    {
+      "month": "2026-03",
+      "file": "research/data/btcusdt-spot-m5-2026-03.csv",
+      "rows": 8928
+    },
+    {
+      "month": "2026-04",
+      "file": "research/data/btcusdt-spot-m5-2026-04.csv",
+      "rows": 8640
+    },
+    {
+      "month": "2026-05",
+      "file": "research/data/btcusdt-spot-m5-2026-05.csv",
+      "rows": 8928
+    },
+    {
+      "month": "2026-06",
+      "file": "research/data/btcusdt-spot-m5-2026-06.csv",
+      "rows": 8640
+    },
+    {
+      "month": "2026-07",
+      "file": "research/data/btcusdt-spot-m5-2026-07.csv",
+      "rows": 8928
+    },
+    {
+      "month": "2026-08",
+      "file": "research/data/btcusdt-spot-m5-2026-08.csv",
+      "rows": 8928
+    },
+    {
+      "month": "2026-09",
+      "file": "research/data/btcusdt-spot-m5-2026-09.csv",
+      "rows": 8640
+    },
+    {
+      "month": "2026-10",
+      "file": "research/data/btcusdt-spot-m5-2026-10.csv",
+      "rows": 8928
+    },
+    {
+      "month": "2026-11",
+      "file": "research/data/btcusdt-spot-m5-2026-11.csv",
+      "rows": 8640
+    },
+    {
+      "month": "2026-12-through-20",
+      "file": "research/data/btcusdt-spot-m5-2026-12-through-20.csv",
+      "rows": 5760
+    }
+  ],
+  "aggregation": {
+    "15m": {
+      "source": "5m",
+      "components_per_candle": 3,
+      "alignment": "UTC"
+    },
+    "1h": {
+      "source": "5m",
+      "components_per_candle": 12,
+      "alignment": "UTC"
+    }
+  },
+  "limitations": [
+    "Binance BTCUSDT spot is not Exness BTCUSD CFD.",
+    "No broker spread, commission, swap, slippage or contract specifications are included.",
+    "No performance results are valid until replay rules and data-quality checks are completed."
+  ]
+}

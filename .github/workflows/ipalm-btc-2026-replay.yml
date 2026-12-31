@@ -1,0 +1,63 @@
+name: IPALM BTC 2026 Historical Replay
+
+on:
+  push:
+    branches: [research-v2-btc-2026]
+    paths:
+      - "research/data/**"
+      - "research/dataset-manifest.json"
+      - "research/replay-btc-2026.js"
+      - ".github/workflows/ipalm-btc-2026-replay.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "research/data/**"
+      - "research/dataset-manifest.json"
+      - "research/replay-btc-2026.js"
+      - ".github/workflows/ipalm-btc-2026-replay.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ipalm-btc-2026-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  btc-2026-replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out research branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          fetch-depth: 1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Syntax check replay
+        run: node --check research/replay-btc-2026.js
+
+      - name: Run chronological BTC replay
+        run: node research/replay-btc-2026.js
+
+      - name: Commit research reports to branch
+        env:
+          BRANCH_NAME: ${{ github.event.pull_request.head.ref || github.ref_name }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin "${BRANCH_NAME}"
+          git reset --mixed "origin/${BRANCH_NAME}"
+          git add research/reports/
+          if git diff --cached --quiet; then
+            echo "No report changes to commit."
+          else
+            git commit -m "Add BTC 2026 baseline replay diagnostics"
+            git push origin "HEAD:${BRANCH_NAME}"
+          fi
