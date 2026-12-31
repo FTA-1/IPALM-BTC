@@ -30,6 +30,9 @@ jobs:
           node --check preview-v3/workspace-v1.js
           node --check preview-v3/risk-engine-v1.js
           node --check preview-v3/technical-engine-v2.js
+          node --check preview-v3/scalping-signal-v1.js
+          node --check .github/scripts/test_scalping_signal.cjs
+          node .github/scripts/test_scalping_signal.cjs
           node --check .github/scripts/test_technical_engine.cjs
           node .github/scripts/test_technical_engine.cjs
           node --check .github/scripts/test_risk_engine.cjs
