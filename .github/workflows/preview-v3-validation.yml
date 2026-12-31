@@ -8,6 +8,7 @@ on:
       - ".github/scripts/test_technical_engine.cjs"
       - ".github/scripts/test_risk_engine.cjs"
       - ".github/scripts/test_futures_dashboard_browser.cjs"
+      - ".github/scripts/test_dual_signal_integration.cjs"
   workflow_dispatch:
 
 permissions:
@@ -35,6 +36,8 @@ jobs:
           node --check .github/scripts/test_risk_engine.cjs
           node .github/scripts/test_risk_engine.cjs
           node --check .github/scripts/test_futures_dashboard_browser.cjs
+          node --check .github/scripts/test_dual_signal_integration.cjs
+          node .github/scripts/test_dual_signal_integration.cjs
       - name: Extract and check dashboard JavaScript
         run: |
           node -e "const fs=require('fs');const h=fs.readFileSync('preview-v3/index.html','utf8');const a=h.indexOf('<script>')+8,b=h.indexOf('</script>',a);if(a<8||b<a)throw new Error('Inline dashboard JavaScript not found');fs.writeFileSync('/tmp/ipalmbtc-dashboard.js',h.slice(a,b));"
@@ -56,9 +59,10 @@ jobs:
           const playbook=fs.readFileSync('preview-v3/playbook-v3.js','utf8');
           const workspace=fs.readFileSync('preview-v3/workspace-v1.js','utf8');
           const riskEngine=fs.readFileSync('preview-v3/risk-engine-v1.js','utf8');
-          const required=['id="chart"','id="playbookV3"','id="v3ScoreValue"','id="health5m"','id="health15m"','id="health1h"','setupType:\'M15_OB_\'','window.IPALM_V3=','window.IPALM_redrawChart=drawChart','H1 direction does not agree with M15 trend','https://fapi.binance.com/fapi/v1','wss://fstream.binance.com/market/stream','market:\'BINANCE_USDS_M_FUTURES\'','price:()=>S.price'];
+          const required=['id="chart"','id="playbookV3"','id="v3ScoreValue"','id="liveSignal"','id="playbookSignal"','id="playbookSignalStatus"','id="health5m"','id="health15m"','id="health1h"','setupType:\'M15_OB_\'','window.IPALM_V3=','window.IPALM_redrawChart=drawChart','https://fapi.binance.com/fapi/v1','wss://fstream.binance.com/market/stream','market:\'BINANCE_USDS_M_FUTURES\'','price:()=>S.price'];
           for(const item of required) if(!html.includes(item)) throw new Error('Missing integration: '+item);
           if(!playbook.includes('window.drawPlaybookOverlay=drawOverlay')) throw new Error('Chart overlay hook missing');
+          if(!html.includes('ORIGINAL IPALM SIGNAL ENGINE · 8 FILTERS')||!html.includes('BTCUSD SCALPING PLAYBOOK v3.0 · INDEPENDENT SIGNAL')) throw new Error('Dual signal panels missing');
           for(const item of ['id="chartOverlay"','chartOverlayEnabled=false','futureSlots=Math.max(8,Math.round(data.length*.8))','plotLeft+(i+.5)*step','plotRight+8,Math.max(12,yy-6)']) if(!html.includes(item)) throw new Error('Missing clean centred chart feature: '+item);
           if(!playbook.includes('barStep=step||')) throw new Error('Analysis overlays are not aligned to centred candle positions');
           const technical=fs.readFileSync('preview-v3/technical-engine-v2.js','utf8');
