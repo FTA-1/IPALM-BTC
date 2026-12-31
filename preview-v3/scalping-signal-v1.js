@@ -84,5 +84,6 @@ function render(){
   }
  }
 }
+window.IPALM_SCALP_SIGNAL={evaluate:score,session};
 render();setInterval(()=>{try{render();}catch(e){console.error('Scalping Signal',e);}},5000);
 })();
