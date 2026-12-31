@@ -260,14 +260,14 @@ const priorOverlay=window.drawPlaybookOverlay;
 window.drawPlaybookOverlay=function(o){
  if(priorOverlay)priorOverlay(o);
  const {ctx,data,width,height,low,high,y}=o;if(!data?.length)return;
- const first=data[0].time,lastTime=data.at(-1).time;
- const x=t=>15+clamp((t-first)/Math.max(1,lastTime-first),0,1)*(width-30);
+ const first=data[0].time,lastTime=data.at(-1).time,left=o.plotLeft??15,right=o.plotRight??width-15;
+ const x=t=>left+clamp((t-first)/Math.max(1,lastTime-first),0,1)*(right-left);
  const visible=t=>t>=first&&t<=lastTime;
  const line=(price,label,color,dash=[3,4])=>{
   if(!Number.isFinite(price)||price<low||price>high)return;
   const yy=y(price);ctx.save();ctx.strokeStyle=color;ctx.lineWidth=1.2;ctx.setLineDash(dash);
-  ctx.beginPath();ctx.moveTo(0,yy);ctx.lineTo(width,yy);ctx.stroke();ctx.setLineDash([]);
-  ctx.fillStyle=color;ctx.font='bold 9px system-ui';ctx.fillText(label+' '+money(price),4,Math.max(10,yy-3));ctx.restore();
+  ctx.beginPath();ctx.moveTo(left,yy);ctx.lineTo(right,yy);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle=color;ctx.font='bold 9px system-ui';ctx.fillText(label+' '+money(price),left+4,Math.max(10,yy-3));ctx.restore();
  };
  const selected=V.tf(),bars=V.closed(selected),s=V.structure(selected);
  // Active equal-high/low liquidity only. Once swept, the pool line disappears.
@@ -300,14 +300,14 @@ window.drawPlaybookOverlay=function(o){
   }
  }
  // Mark BOS / CHoCH at the confirmed break candle.
- (s?.events||[]).filter(e=>visible(e.time)).slice(-5).forEach(e=>{
+ (s?.events||[]).filter(e=>visible(e.time)).slice(-2).forEach(e=>{
   const xx=x(e.time),yy=y(e.price);if(yy<0||yy>height)return;
   ctx.save();ctx.fillStyle=e.direction==='BULLISH'?'#35c98b':'#ff6878';ctx.font='bold 9px system-ui';
   ctx.fillText(e.kind,Math.min(width-70,xx+3),Math.max(11,yy-8));ctx.restore();
  });
  // Closed candle pattern annotations.
  const cps=candlePatterns(bars).filter(p=>visible(p.time));
- cps.slice(-5).forEach(p=>{
+ cps.slice(-2).forEach(p=>{
   const b=bars[p.index],xx=x(p.time),yy=y(p.direction==='BEARISH'?b.high:b.low);
   ctx.save();ctx.fillStyle=p.direction==='BEARISH'?'#ff8a96':p.direction==='BULLISH'?'#62dfa9':'#d4c27a';
   ctx.font='bold 9px system-ui';ctx.fillText(p.name,Math.max(2,Math.min(width-112,xx-22)),Math.max(10,Math.min(height-80,yy+(p.direction==='BEARISH'?-8:13))));ctx.restore();
