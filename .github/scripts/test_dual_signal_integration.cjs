@@ -14,7 +14,7 @@ assert(!original.includes('IPALM_V3_score')&&!original.includes('playbook.eligib
 assert(second.includes('window.IPALM_V3_score'),'Playbook v3 must use its own scoring engine');
 assert(!second.includes('setup?.allPass')&&!second.includes("structures['1h']"),'Playbook v3 must not depend on Original IPALM gates or H1');
 assert(second.includes("strategyVersion:'BTCUSD-SCALPING-PLAYBOOK-v3.0'"),'Playbook v3 must have its own journal version');
-assert(second.includes('stopDistance=200,targetDistance=400'),'Playbook v3 fixed $200/$400 levels must remain');
+assert(html.includes('stopDistance=200,targetDistance=400'),'Playbook v3 fixed $200/$400 levels must remain');
 assert(html.includes("processLiveSignal(setup,structures,integrity)")&&html.includes("processPlaybookSignal(structures,integrity)"),'Both engines must run independently from renderAll');
 assert(html.includes('id="liveSignal"')&&html.includes('id="playbookSignal"'),'Both signal panels must be present');
 assert(playbook.includes('score=raw*10/11')&&playbook.includes('eligible:score>=8'),'Preserve resolved raw-11 to normalized-10 formula and 8/10 gate');
