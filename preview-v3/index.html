@@ -88,6 +88,23 @@ hr{border:0;border-top:1px solid var(--line);margin:10px 0}
  <p class="note small" style="margin-top:10px">Rule-based research signals only. Levels use Binance BTCUSDT and confirmed swing proxies; The workspace uses Binance BTCUSDT perpetual filters and linear USDT P&L assumptions. Manual trading only.</p>
  </section>
 
+<section class="card" id="scalpSignal">
+ <div class="row"><b>2 · Separate BTCUSD Scalping Playbook v3 Signal</b><span class="pill warn" id="scalpStatus">INITIALISING</span></div>
+ <div class="grid" style="margin-top:9px">
+  <div class="metric"><span class="small">Separate signal</span><b id="scalpSide">WAIT</b></div>
+  <div class="metric"><span class="small">Normalized score</span><b id="scalpScore">—</b></div>
+  <div class="metric"><span class="small">Session · UTC</span><b id="scalpSession">—</b></div>
+  <div class="metric"><span class="small">M5 ATR(14)</span><b id="scalpAtr">—</b></div>
+  <div class="metric"><span class="small">Entry reference</span><b id="scalpEntry">—</b></div>
+  <div class="metric"><span class="small">Stop · $200</span><b id="scalpSL">—</b></div>
+  <div class="metric"><span class="small">Target · $400</span><b id="scalpTP">—</b></div>
+ </div>
+ <hr><div class="section-title">PLAYBOOK SCORING · 11 RAW POINTS NORMALIZED TO 10</div>
+ <div id="scalpChecks" class="small muted" style="margin-top:7px">Waiting for closed candles…</div>
+ <div id="scalpReason" class="note small" style="margin-top:10px">Waiting for market data.</div>
+ <p class="small muted" style="margin-top:9px">Independent signal; does not alter Playbook v3. Binance USDⓈ-M Futures is only a reference feed for the Exness BTCUSD playbook. Spread, broker quote, margin, contract and news checks must be verified manually. No orders are placed. No historical win-rate claim is assumed.</p>
+</section>
+
 <section class="card">
  <div class="row"><b>Legacy v1 · Multi-Timeframe Filter (reference only)</b><span class="pill warn" id="setupStatus">Not ready</span></div>
  <div class="grid" style="margin-top:9px">
@@ -1365,7 +1382,8 @@ window.IPALM_V3={
  orderBlocks:(interval)=>analyseOrderBlocks(interval,analyseStructure(interval)).blocks,
  fvgs:(interval)=>analyseFVG(interval).gaps,
  previousDay:()=>{const a=S.daily.filter(c=>c.closed);const d=a.at(-1);return d?{high:d.high,low:d.low,time:d.time}:null;},
- atr:(candles)=>atr(candles)
+ atr:(candles)=>atr(candles),
+ saveSignal:(record)=>saveSignal(record)
 };
 </script>
 <script src="./playbook-v3.js?v=20261230-9"></script>
@@ -1373,5 +1391,6 @@ window.IPALM_V3={
 <script src="./risk-engine-v1.js?v=20261227-1"></script>
 <script src="./workspace-v1.js?v=20261227-12"></script>
 <script src="./technical-engine-v2.js?v=20261227-9"></script>
+<script src="./scalping-signal-v1.js?v=20261231-1"></script>
 </body>
 </html>
